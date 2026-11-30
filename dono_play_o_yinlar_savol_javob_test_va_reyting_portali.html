@@ -1,0 +1,3413 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DONO PLAY — O'yinlar, Savol-Javob, Test va Reyting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Base dark cyber-arcade theme and subtle ambient glow */
+        body {
+            background-color: #060913;
+            color: #f1f5f9;
+            background-image:
+                radial-gradient(circle at 14% 16%, rgba(6, 182, 212, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 86% 84%, rgba(139, 92, 246, 0.14) 0%, transparent 42%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(12, 18, 36, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.7);
+        }
+
+        .glass-card {
+            background: linear-gradient(150deg, rgba(18, 25, 48, 0.9), rgba(9, 13, 26, 0.95));
+            border: 1px solid rgba(139, 92, 246, 0.24);
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(34, 211, 238, 0.7);
+            box-shadow: 0 14px 28px -8px rgba(6, 182, 212, 0.25);
+        }
+
+        .neon-title {
+            text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 52%, #8b5cf6 100%);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.42);
+        }
+
+        .primary-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.22), rgba(139, 92, 246, 0.22));
+            border-color: rgba(34, 211, 238, 0.7);
+            color: #67e8f9;
+            box-shadow: 0 0 16px rgba(6, 182, 212, 0.2);
+        }
+
+        canvas.game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .memory-tile.lit {
+            background: linear-gradient(135deg, #22d3ee, #a855f7) !important;
+            border-color: #ffffff !important;
+            color: #060913 !important;
+            transform: scale(1.05);
+            box-shadow: 0 0 24px rgba(34, 211, 238, 0.85);
+        }
+
+        .memory-tile.flash-error {
+            background: linear-gradient(135deg, #f43f5e, #e11d48) !important;
+            border-color: #fda4af !important;
+            color: #ffffff !important;
+        }
+
+        .speaking-pulse {
+            animation: speakPulse 1.3s infinite ease-in-out;
+        }
+
+        @keyframes speakPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); }
+            50% { box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060913;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e294b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #06b6d4;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Toast Notification Stack -->
+    <div id="toast-stack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Nickname Modal -->
+    <div id="nickname-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-cyan-500/30">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display text-lg font-bold text-cyan-300 flex items-center gap-2">
+                    <i class="fa-solid fa-user-astronaut"></i> O'yinchi ismini o'zgartirish
+                </h3>
+                <button type="button" onclick="closeNicknameModal()" class="p-2 rounded-lg text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-300 mb-4">DONO PLAY rekordlar jadvalida ko'rinadigan ismingizni kiriting:</p>
+            <input id="nickname-input" type="text" maxlength="18" placeholder="Masalan: Dono_Chempion"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-white outline-none mb-4" />
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeNicknameModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">
+                    Bekor qilish
+                </button>
+                <button type="button" onclick="saveNickname()" class="primary-btn px-5 py-2.5 rounded-xl text-white text-sm font-bold">
+                    Saqlash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/90">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-2">
+                <!-- DONO PLAY Brand -->
+                <div onclick="switchTab('games')" class="flex items-center gap-3 cursor-pointer group shrink-0">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition relative">
+                        <i class="fa-solid fa-brain text-base sm:text-lg"></i>
+                        <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-purple-600 border border-slate-950 flex items-center justify-center">
+                            <i class="fa-solid fa-play text-[7px] text-cyan-200 ml-0.5"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div class="font-display font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent neon-title">
+                            DONO PLAY
+                        </div>
+                        <p class="text-[10px] sm:text-xs text-slate-400 hidden sm:block">O'yin · Savol-Javob · Test · Reyting</p>
+                    </div>
+                </div>
+
+                <!-- Primary Desktop Mode Switcher -->
+                <nav class="hidden lg:flex items-center gap-1 bg-slate-950/85 p-1.5 rounded-2xl border border-slate-800">
+                    <button type="button" data-tab="games" onclick="switchTab('games')" class="nav-tab active px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-gamepad"></i> O'YINLAR
+                    </button>
+                    <button type="button" data-tab="assistant" onclick="switchTab('assistant')" class="nav-tab px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-volume-high"></i> DONO SAVOL-JAVOB
+                    </button>
+                    <button type="button" data-tab="create-test" onclick="switchTab('create-test')" class="nav-tab px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus-circle"></i> TEST JOYLASH
+                    </button>
+                    <button type="button" data-tab="solve-test" onclick="switchTab('solve-test')" class="nav-tab px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pen"></i> TEST YECHISH
+                    </button>
+                    <button type="button" data-tab="rating" onclick="switchTab('rating')" class="nav-tab px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trophy"></i> REYTING
+                    </button>
+                </nav>
+
+                <!-- Right Controls: Coins + Mute/Unmute + Player Badge -->
+                <div class="flex items-center gap-2">
+                    <div title="Sizning DONO Tangalaringiz" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-display font-bold">
+                        <i class="fa-solid fa-coins text-amber-400"></i>
+                        <span id="header-coin-balance">150</span>
+                    </div>
+
+                    <button id="mute-btn" type="button" onclick="toggleAudioMute()" title="Stereo ovozni yoqish/o'chirish"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition text-xs sm:text-sm font-semibold">
+                        <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+                        <span id="mute-label" class="hidden sm:inline">Stereo</span>
+                    </button>
+
+                    <button type="button" onclick="openNicknameModal()" title="Ismni o'zgartirish"
+                        class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-purple-500/40 hover:border-cyan-400 transition text-xs sm:text-sm font-semibold text-slate-200">
+                        <i class="fa-solid fa-user-astronaut text-purple-400"></i>
+                        <span id="header-player-name" class="max-w-[85px] sm:max-w-[115px] truncate">Dono_O'yinchi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile / Tablet Mode Switcher -->
+            <div class="flex lg:hidden items-center gap-1.5 pb-2.5 overflow-x-auto">
+                <button type="button" data-tab="games" onclick="switchTab('games')" class="nav-tab active shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-gamepad"></i> O'YINLAR
+                </button>
+                <button type="button" data-tab="assistant" onclick="switchTab('assistant')" class="nav-tab shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-volume-high"></i> SAVOL-JAVOB
+                </button>
+                <button type="button" data-tab="create-test" onclick="switchTab('create-test')" class="nav-tab shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus-circle"></i> TEST JOYLASH
+                </button>
+                <button type="button" data-tab="solve-test" onclick="switchTab('solve-test')" class="nav-tab shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-pen"></i> TEST YECHISH
+                </button>
+                <button type="button" data-tab="rating" onclick="switchTab('rating')" class="nav-tab shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy"></i> REYTING
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- ==================== TAB 1: O'YINLAR (GAMES PORTAL) ==================== -->
+        <section id="tab-games" class="space-y-6">
+            <!-- Hero Banner -->
+            <div id="games-hero" class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden border border-cyan-500/25">
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-2.5 max-w-2xl">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-semibold">
+                            <i class="fa-solid fa-bolt"></i> DONO PLAY — 5 ta to'liq arkada va aql o'yini
+                        </div>
+                        <h1 class="font-display text-2xl sm:text-4xl font-black text-white tracking-tight">
+                            Kiber-Arenaga Kiring va <span class="bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent">Rekord Yangilang!</span>
+                        </h1>
+                        <p class="text-slate-300 text-sm sm:text-base">
+                            Har bir o'yin yakunida natijangiz avtomatik ravishda <strong>Rekordlar Jadvali</strong>ga yoziladi. Stereo ovozli effektlar chap va o'ng kanalda ishlaydi.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-slate-950/80 px-5 py-4 rounded-2xl border border-slate-800 shrink-0">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-medium">Jami Eng Yuqori Ball</div>
+                            <div id="hero-total-best" class="font-display text-2xl sm:text-3xl font-black text-amber-400">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Game Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-gamepad text-cyan-400"></i> O'yinlar Katalogi
+                    </h2>
+                    <p id="games-subtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5">Boshlash uchun o'zingizga yoqqan o'yinni tanlang</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="switchTab('leaderboard')" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-trophy"></i> Rekordlar Jadvali
+                    </button>
+                    <button id="exit-game-btn" type="button" onclick="exitActiveGame()" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs sm:text-sm font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> O'yinlarga qaytish
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5 Game Cards -->
+            <div id="games-cards-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+                <!-- 1. Cyber Mecha -->
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-13 h-13 w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/25">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display text-base font-bold text-white">Cyber Mecha</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 font-semibold">Arena</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Kiber-arenada harakatlaning, nishonga oling, plazma o'q otish, Dash va EMP zarbasi bilan to'lqinlarni yenging.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Eng yaxshi:</span>
+                            <span id="card-best-mecha" class="font-display font-bold text-orange-400">0</span>
+                        </div>
+                        <button type="button" onclick="launchGame('mecha')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> O'ynash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Neon Poyga -->
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white text-xl shadow-lg shadow-cyan-500/25">
+                            <i class="fa-solid fa-car-side"></i>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display text-base font-bold text-white">Neon Poyga</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 font-semibold">Tezlik</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Tungi neon yo'lda chapga/o'ngga buriling, Boost tezlikni yoqing, to'siqlardan qoching va energiya yig'ing.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Eng yaxshi:</span>
+                            <span id="card-best-racing" class="font-display font-bold text-cyan-400">0</span>
+                        </div>
+                        <button type="button" onclick="launchGame('racing')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> O'ynash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Matematik Cho'qqi -->
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white text-xl shadow-lg shadow-emerald-500/25">
+                            <i class="fa-solid fa-mountain-sun"></i>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display text-base font-bold text-white">Matematik Cho'qqi</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">Mantiq</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            +, -, ×, ÷ misollarini vaqt tugamasdan tez yeching, seriya (streak) hosil qiling va tog' cho'qqisiga chiqing.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Eng yaxshi:</span>
+                            <span id="card-best-math" class="font-display font-bold text-emerald-400">0</span>
+                        </div>
+                        <button type="button" onclick="launchGame('math')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> O'ynash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Koinot Himoyachisi -->
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-xl shadow-lg shadow-purple-500/25">
+                            <i class="fa-solid fa-jet-fighter-up"></i>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display text-base font-bold text-white">Koinot Himoyachisi</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 font-semibold">Arkada</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Kosmik kemani boshqaring, lazer bilan begona sayyoralik to'lqinlarini yo'q qiling va qalqon/jonlarni saqlang.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Eng yaxshi:</span>
+                            <span id="card-best-space" class="font-display font-bold text-purple-400">0</span>
+                        </div>
+                        <button type="button" onclick="launchGame('space')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> O'ynash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Zukko Xotira -->
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white text-xl shadow-lg shadow-pink-500/25">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display text-base font-bold text-white">Zukko Xotira</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-pink-500/15 text-pink-300 font-semibold">Xotira</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Yongan kataklar naqshini eslab qoling va ketma-ketlikni xatosiz takrorlab combo ballar to'plang.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Eng yaxshi:</span>
+                            <span id="card-best-memory" class="font-display font-bold text-pink-400">0</span>
+                        </div>
+                        <button type="button" onclick="launchGame('memory')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> O'ynash
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Game Stage -->
+            <div id="active-game-stage" class="hidden glass-panel rounded-3xl p-4 sm:p-6 border border-cyan-500/30">
+
+                <!-- STAGE 1: CYBER MECHA -->
+                <div id="stage-mecha" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/85 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-display font-bold text-orange-400 text-base sm:text-lg"><i class="fa-solid fa-robot mr-1.5"></i>CYBER MECHA</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-400/35 text-orange-300 text-xs font-bold">
+                                To'lqin: <span id="mecha-hud-wave">1</span>
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-display">
+                            <div class="flex items-center gap-2">
+                                <span class="text-rose-400 font-bold">HP</span>
+                                <div class="w-24 h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                                    <div id="mecha-hud-hp" class="h-full bg-gradient-to-r from-rose-500 to-emerald-400 transition-all duration-150" style="width:100%"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                        <button type="button" onclick="switchTab('rating')" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-trophy"></i> Reyting Jadvali
+                        </button>
+                        <button id="exit-game-btn" type="button" onclick="exitActiveGame()" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs sm:text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i> O'yinlarga qaytish
+                        </button>
+                    </div>
+        <!-- ==================== TAB 2: DONO SAVOL-JAVOB (AI + READ ALOUD) ==================== -->
+        <section id="tab-assistant" class="hidden space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-volume-high text-cyan-400"></i> DONO SAVOL-JAVOB
+                    </h2>
+                    <p id="ai-status-line" class="text-xs sm:text-sm text-slate-400 mt-1">
+                        Savol bering — DONO javob yozadi va ovoz chiqarib (speech synthesis) o'qib beradi.
+                    </p>
+                </div>
+
+                <!-- Speech Synthesis & Stereo Audio Bar -->
+                <div class="flex flex-wrap items-center gap-2 bg-slate-950/90 p-2.5 rounded-2xl border border-cyan-500/25">
+                    <label class="flex items-center gap-1.5 text-xs text-slate-300 px-2">
+                        <input id="auto-read-toggle" type="checkbox" checked class="accent-cyan-400 rounded" />
+                        <span>Avto o'qish</span>
+                    </label>
+
+                    <select id="speech-rate-select" title="O'qish tezligi" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-cyan-200 outline-none">
+                        <option value="0.85">0.85x Sekin</option>
+                        <option value="1.0" selected>1.0x Oddiy</option>
+                        <option value="1.2">1.2x Tez</option>
+                    </select>
+
+                    <button id="speech-toggle-btn" type="button" onclick="toggleReadLatestAnswer()" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
+                        <i id="speech-toggle-icon" class="fa-solid fa-play"></i>
+                        <span id="speech-toggle-label">O'qib berish</span>
+                    </button>
+
+                    <button type="button" onclick="stopSpeechSynthesis()" title="O'qishni to'xtatish" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold">
+                        <i class="fa-solid fa-stop"></i>
+                    </button>
+
+                    <button type="button" onclick="clearAssistantChat()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl border border-purple-500/25 overflow-hidden flex flex-col h-[550px]">
+                <div class="p-3 bg-slate-950/80 border-b border-slate-800 flex items-center gap-2 overflow-x-auto">
+                    <span class="text-xs text-slate-400 font-semibold shrink-0">Tezkor savollar:</span>
+                    <button type="button" onclick="askPresetAI('O\'zbekistondagi Registon maydoni haqida qisqa va qiziqarli ma\'lumot ber')" class="shrink-0 px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200 text-xs font-medium">
+                        Registon haqida
+                    </button>
+                    <button type="button" onclick="askPresetAI('Quyosh tizimidagi sayyoralar haqida qisqacha gapirib ber')" class="shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 text-xs font-medium">
+                        Quyosh tizimi
+                    </button>
+                    <button type="button" onclick="askPresetAI('Imtihon va testlarga samarali tayyorlanish uchun 3 ta oltin qoida ayt')" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-xs font-medium">
+                        Test tayyorgarligi
+                    </button>
+                </div>
+
+                <div id="ai-chat-feed" class="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
+                    <div class="flex items-start gap-3 max-w-3xl">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+                            <i class="fa-solid fa-robot text-sm"></i>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 leading-relaxed space-y-2">
+                            <p>Assalomu alaykum! Men <strong>DONO SAVOL-JAVOB</strong> yordamchisiman. Menga savol bering — javobni ekranda chiqaraman va ovoz chiqarib o'qib beraman!</p>
+                            <button type="button" onclick="speakTextAloud('Assalomu alaykum! Men DONO yordamchisiman. Savolingizni bering, men sizga javobni o\'qib beraman.', 'greeting')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-semibold">
+                                <i class="fa-solid fa-volume-high"></i> Salomlashuvni o'qish
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <form onsubmit="submitAssistantForm(event)" class="p-3 sm:p-4 bg-slate-950/90 border-t border-slate-800 flex items-center gap-2.5">
+                    <input id="ai-prompt-input" type="text" placeholder="Savolingizni yozing (masalan: Nur tezligi qancha?)..." autocomplete="off"
+                        class="flex-1 bg-slate-900 border border-slate-700 focus:border-purple-400 rounded-2xl px-4 py-3 text-sm text-white outline-none" />
+                    <button id="ai-send-btn" type="submit" class="primary-btn px-5 py-3 rounded-2xl text-white font-bold text-sm flex items-center gap-2 shrink-0">
+                        <span>So'rash</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: TEST JOYLASH (TEST CREATOR) ==================== -->
+        <section id="tab-create-test" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-plus-circle text-purple-400"></i> TEST JOYLASH
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                        O'z testingizni yarating, uni <strong>TEKIN</strong> yoki <strong>PULLI</strong> (DONO Tanga narxida) qilib belgilang va darhol katalogga joylang.
+                    </p>
+                </div>
+                <button type="button" onclick="switchTab('solve-test')" class="self-start px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-file-pen"></i> Testlar katalogiga o'tish
+                </button>
+            </div>
+
+            <form id="create-test-form" onsubmit="publishCustomTest(event)" class="glass-panel rounded-3xl p-5 sm:p-7 border border-purple-500/25 space-y-6">
+                <!-- Test Metadata -->
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Test nomi *</label>
+                        <input id="new-test-title" type="text" required maxlength="80" placeholder="Masalan: Informatika va AI asoslari"
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Fan / Yo'nalish *</label>
+                        <select id="new-test-category" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none">
+                            <option value="Matematika">Matematika</option>
+                            <option value="Tarix">Tarix</option>
+                            <option value="Ingliz tili">Ingliz tili</option>
+                            <option value="IT va Dasturlash">IT va Dasturlash</option>
+                            <option value="Tabiiy fanlar">Tabiiy fanlar</option>
+                            <option value="Umumiy bilim">Umumiy bilim</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Vaqt chegarasi (soniya)</label>
+                        <input id="new-test-duration" type="number" min="20" max="600" value="90"
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Qisqacha tavsif</label>
+                    <input id="new-test-desc" type="text" maxlength="180" placeholder="Test kimlar uchun mo'ljallanganligi va mukofot haqida qisqacha..."
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none" />
+                </div>
+
+                <!-- FREE vs PAID Pricing Selector -->
+                <div class="bg-slate-950/90 rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-tag text-amber-400"></i> Test turi: TEKIN yoki PULLI
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            Agar testni <strong>PULLI</strong> qilsangiz, boshqa foydalanuvchilar uni yechish uchun belgilangan DONO Tanga (Coin) to'laydi.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold">
+                            <input type="radio" name="test-pricing-mode" value="free" checked onchange="togglePriceInput()" class="accent-emerald-400" />
+                            <span>TEKIN</span>
+                        </label>
+                        <label class="cursor-pointer flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold">
+                            <input type="radio" name="test-pricing-mode" value="paid" onchange="togglePriceInput()" class="accent-amber-400" />
+                            <span>PULLI</span>
+                        </label>
+
+                        <div id="paid-price-box" class="hidden flex items-center gap-2 bg-slate-900 px-3 py-2 rounded-xl border border-amber-400/40">
+                            <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+                            <input id="new-test-price" type="number" min="10" max="500" value="40"
+                                class="w-20 bg-transparent text-amber-300 font-display font-bold text-sm outline-none" />
+                            <span class="text-xs text-slate-400">tanga</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Questions List -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display text-base sm:text-lg font-bold text-cyan-300">
+                            <i class="fa-solid fa-list-check mr-1.5"></i> Savollar ro'yxati
+                        </h3>
+                        <button type="button" onclick="addQuestionBlock()" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Savol qo'shish
+                        </button>
+                    </div>
+                    <div id="builder-questions-container" class="space-y-4"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-800">
+                    <button type="button" onclick="resetTestBuilder()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold">
+                        Formani tozalash
+                    </button>
+                    <button type="submit" class="primary-btn px-7 py-3 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Testni Joylashtirish
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ==================== TAB 4: TEST YECHISH (TEST CATALOG & ENGINE) ==================== -->
+        <section id="tab-solve-test" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-file-pen text-emerald-400"></i> TEST YECHISH
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                        Tekin testlarni darhol ishlang yoki pulli testlarni DONO Tanga evaziga ochib, ball va tanga yuting!
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-display font-bold">
+                        <i class="fa-solid fa-coins"></i>
+                        <span>Balans: <span id="test-tab-coins">150</span></span>
+                    </div>
+                    <button type="button" onclick="claimDailyBonusCoins()" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-gift"></i> +50 Bonus Tanga
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div id="test-filter-bar" class="flex flex-wrap items-center gap-2">
+                <button type="button" data-filter="all" onclick="setTestFilter('all')" class="test-filter-btn px-4 py-2 rounded-xl bg-cyan-500/25 border border-cyan-400 text-cyan-200 text-xs font-bold">
+                    Barchasi
+                </button>
+                <button type="button" data-filter="free" onclick="setTestFilter('free')" class="test-filter-btn px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:border-emerald-400 text-xs font-bold">
+                    TEKIN Testlar
+                </button>
+                <button type="button" data-filter="paid" onclick="setTestFilter('paid')" class="test-filter-btn px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:border-amber-400 text-xs font-bold">
+                    PULLI Testlar
+                </button>
+            </div>
+
+            <!-- Test Catalog Grid -->
+            <div id="test-catalog-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+            <!-- Active Test Runner Panel -->
+            <div id="active-test-runner" class="hidden glass-panel rounded-3xl p-5 sm:p-7 border border-cyan-500/35 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/90 p-4 rounded-2xl border border-slate-800">
+                    <div>
+                        <span id="runner-test-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold mr-2">TEKIN</span>
+                        <span id="runner-test-title" class="font-display text-lg sm:text-xl font-bold text-white">Test Nomi</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs sm:text-sm font-display">
+                        <div class="text-cyan-300">Savol: <span id="runner-q-counter">1 / 3</span></div>
+                        <div class="px-3 py-1 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 font-bold">
+                            <i class="fa-regular fa-clock mr-1"></i><span id="runner-timer">60</span>s
+                        </div>
+                        <button type="button" onclick="cancelActiveTest()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-sans font-semibold">
+                            Chiqish
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                    <div id="runner-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 transition-all duration-300" style="width:20%"></div>
+                </div>
+
+                <!-- Question Stage -->
+                <div id="runner-question-box" class="bg-slate-950/85 rounded-2xl p-5 sm:p-6 border border-slate-800 space-y-5">
+                    <h3 id="runner-question-text" class="text-lg sm:text-xl font-bold text-white leading-snug">Savol matni...</h3>
+                    <div id="runner-options-list" class="grid sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- Runner Navigation -->
+                <div class="flex items-center justify-between gap-3">
+                    <button id="runner-prev-btn" type="button" onclick="navigateTestQuestion(-1)" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Oldingi
+                    </button>
+                    <div class="flex items-center gap-2.5">
+                        <button id="runner-next-btn" type="button" onclick="navigateTestQuestion(1)" class="px-5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-xs sm:text-sm font-bold">
+                            Keyingi <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                        </button>
+                        <button type="button" onclick="submitActiveTest()" class="primary-btn px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold">
+                            <i class="fa-solid fa-check-double mr-1.5"></i> Yakunlash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grading Result Summary -->
+                <div id="runner-result-box" class="hidden bg-slate-950 rounded-2xl p-6 border border-emerald-500/40 text-center space-y-4">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <h3 id="result-heading" class="font-display text-2xl font-black text-white">Natija Tayyor!</h3>
+                    <p id="result-summary-text" class="text-sm text-slate-300 max-w-lg mx-auto"></p>
+                    <div class="flex flex-wrap justify-center gap-4 text-xs sm:text-sm font-display">
+                        <div class="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">
+                            Reyting Ball: +<span id="result-earned-points">0</span>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300">
+                            Mukofot Tanga: +<span id="result-earned-coins">0</span>
+                        </div>
+                    </div>
+                    <div class="pt-2 flex flex-wrap justify-center gap-3">
+                        <button type="button" onclick="closeResultAndShowCatalog()" class="primary-btn px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold">
+                            Boshqa testlar
+                        </button>
+                        <button type="button" onclick="switchTab('rating')" class="px-6 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs sm:text-sm font-bold">
+                            Reytingni ko'rish
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: REYTING (OVERALL RATING & LEADERBOARD) ==================== -->
+        <section id="tab-rating" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-trophy text-amber-400"></i> REYTING
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                        O'yin ballari, ishlangan testlar va DONO Tangalar asosida umumiy reyting jadvali.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="rating-sort-select" onchange="renderRatingLeaderboard()" class="bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white outline-none">
+                        <option value="ratingScore">Saralash: Umumiy Reyting</option>
+                        <option value="testsSolved">Saralash: Ishlangan Testlar</option>
+                        <option value="coins">Saralash: DONO Tangalar</option>
+                    </select>
+                    <button type="button" onclick="openNicknameModal()" class="px-4 py-2.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 text-xs font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-user-pen"></i> Ismni o'zgartirish
+                    </button>
+                </div>
+            </div>
+
+            <!-- Player Stats Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="glass-panel rounded-2xl p-4 border border-cyan-500/25">
+                    <div class="text-xs text-slate-400">O'yin Rekordlari</div>
+                    <div id="lb-best-games" class="font-display text-xl font-bold text-cyan-400 mt-1">0</div>
+                </div>
+                <div class="glass-panel rounded-2xl p-4 border border-emerald-500/25">
+                    <div class="text-xs text-slate-400">Test Ballari</div>
+                    <div id="lb-best-tests" class="font-display text-xl font-bold text-emerald-400 mt-1">0</div>
+                </div>
+                <div class="glass-panel rounded-2xl p-4 border border-amber-500/25">
+                    <div class="text-xs text-slate-400">DONO Tangalar</div>
+                    <div id="lb-coin-balance" class="font-display text-xl font-bold text-amber-400 mt-1">150</div>
+                </div>
+                <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
+                    <div class="text-xs text-slate-400">Ishlangan Testlar</div>
+                    <div id="lb-tests-solved" class="font-display text-xl font-bold text-purple-400 mt-1">0</div>
+                </div>
+            </div>
+
+            <!-- Top 3 Podium -->
+            <div id="rating-podium" class="grid sm:grid-cols-3 gap-4"></div>
+
+            <!-- Overall Rating Standings Table -->
+            <div class="glass-panel rounded-3xl overflow-hidden border border-amber-500/25">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/90 border-b border-slate-800 text-xs font-display uppercase tracking-wider text-slate-400">
+                                <th class="py-4 px-5">O'rin</th>
+                                <th class="py-4 px-5">Ishtirokchi</th>
+                                <th class="py-4 px-5">Unvon</th>
+                                <th class="py-4 px-5 text-center">Testlar</th>
+                                <th class="py-4 px-5 text-center">Tanga</th>
+                                <th class="py-4 px-5 text-right">Reyting Ball</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-rows" class="divide-y divide-slate-800/70 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* =====================================================================
+           1. SAFE STORAGE, SAMPLE TESTS & APPLICATION STATE
+           ===================================================================== */
+        const STORAGE_KEY = 'dono_play_state_v3';
+
+        const DEFAULT_TESTS = [
+            {
+                id: 'test-uz-history-free',
+                title: "O'zbekiston Tarixi va Madaniyati",
+                category: 'Tarix',
+                description: "Boshlang'ich savollar — barcha foydalanuvchilar uchun mutlaqo bepul.",
+                isPaid: false,
+                price: 0,
+                rewardCoins: 25,
+                duration: 75,
+                author: 'DONO Akademiya',
+                questions: [
+                    {
+                        q: "Samarqanddagi mashhur Registon maydoni nechta madrasadan iborat?",
+                        options: ["2 ta", "3 ta", "4 ta", "5 ta"],
+                        correct: 1
+                    },
+                    {
+                        q: "Buyuk alloma Al-Xorazmiy qaysi fan asoschilaridan biri hisoblanadi?",
+                        options: ["Algebra va algoritmlar", "Geologiya", "Botanika", "Arxitektura"],
+                        correct: 0
+                    },
+                    {
+                        q: "O'zbekiston Respublikasi Davlat bayrog'i qachon qabul qilingan?",
+                        options: ["1991-yil 31-avgust", "1991-yil 18-noyabr", "1992-yil 2-mart", "1992-yil 8-dekabr"],
+                        correct: 1
+                    }
+                ]
+            },
+            {
+                id: 'test-logic-free',
+                title: "Zukkolik va Tezkor Mantiq",
+                category: 'Umumiy bilim',
+                description: "Mantiqiy fikrlash va diqqatni sinovchi bepul tezkor test.",
+                isPaid: false,
+                price: 0,
+                rewardCoins: 30,
+                duration: 60,
+                author: 'DONO Studio',
+                questions: [
+                    {
+                        q: "Ketma-ketlikni davom ettiring: 2, 6, 12, 20, 30, ?",
+                        options: ["36", "40", "42", "48"],
+                        correct: 2
+                    },
+                    {
+                        q: "Agar 5 ta mashina 5 daqiqada 5 ta detal tayyorlasa, 10 ta mashina 10 daqiqada nechta detal tayyorlaydi?",
+                        options: ["10 ta", "15 ta", "20 ta", "50 ta"],
+                        correct: 2
+                    }
+                ]
+            },
+            {
+                id: 'test-it-pro-paid',
+                title: "IT, Dasturlash va Sun'iy Intellekt (PRO)",
+                category: 'IT va Dasturlash',
+                description: "Yuqori mukofot tangali pulli test! Bilimingizni sinang va +80 tanga yuting.",
+                isPaid: true,
+                price: 40,
+                rewardCoins: 80,
+                duration: 90,
+                author: 'DONO AI Lab',
+                questions: [
+                    {
+                        q: "Brauzerda matnni ovoz chiqarib o'qish uchun qaysi Web API ishlatiladi?",
+                        options: ["WebGL API", "Web Speech API (speechSynthesis)", "Battery API", "Clipboard API"],
+                        correct: 1
+                    },
+                    {
+                        q: "Veb sahifada animatsiyali 2D grafika chizish uchun qaysi element qo'llaniladi?",
+                        options: ["<canvas>", "<marquee>", "<blink>", "<frameset>"],
+                        correct: 0
+                    },
+                    {
+                        q: "JSON formatida ma'lumotlarni matnga aylantiruvchi metod qaysi?",
+                        options: ["JSON.parse()", "JSON.stringify()", "JSON.encode()", "JSON.toText()"],
+                        correct: 1
+                    }
+                ]
+            },
+            {
+                id: 'test-math-olympiad-paid',
+                title: "Olimpiada Matematikasi (PULLI)",
+                category: 'Matematika',
+                description: "Murakkabroq algebra va sonlar nazariyasi savollari. Katta reyting ball beradi!",
+                isPaid: true,
+                price: 50,
+                rewardCoins: 100,
+                duration: 90,
+                author: 'DONO Math',
+                questions: [
+                    {
+                        q: "3x + 7 = 28 tenglamaning ildizini toping.",
+                        options: ["x = 5", "x = 7", "x = 8", "x = 9"],
+                        correct: 1
+                    },
+                    {
+                        q: "Kvadratning tomoni 6 sm ga oshirilsa, perimetri nechaga ortadi?",
+                        options: ["12 sm", "18 sm", "24 sm", "36 sm"],
+                        correct: 2
+                    }
+                ]
+            }
+        ];
+
+        const DEFAULT_RIVALS = [
+            { id: 'rival-1', player: 'Azizbek_Cyber', testsSolved: 14, coins: 420, basePoints: 1850 },
+            { id: 'rival-2', player: 'Madina_Turbo', testsSolved: 11, coins: 310, basePoints: 1420 },
+            { id: 'rival-3', player: 'Javohir_Math', testsSolved: 9, coins: 260, basePoints: 1180 },
+            { id: 'rival-4', player: 'Sardor_Star', testsSolved: 6, coins: 190, basePoints: 860 }
+        ];
+
+        const state = {
+            nickname: "Dono_O'yinchi",
+            muted: false,
+            activeTab: 'games',
+            activeGame: null,
+            coins: 150,
+            testPoints: 0,
+            testsSolvedCount: 0,
+            unlockedTestIds: ['test-uz-history-free', 'test-logic-free'],
+            bests: {
+                mecha: 0,
+                racing: 0,
+                math: 0,
+                space: 0,
+                memory: 0
+            },
+            tests: DEFAULT_TESTS.map(t => ({ ...t, questions: t.questions.map(q => ({ ...q, options: q.options.slice() })) }))
+        };
+
+        function readLocalStorage(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeLocalStorage(key, value) {
+            try {
+                window.localStorage.setItem(key, value);
+            } catch (_) {
+                // Ignore storage quota or sandbox restrictions
+            }
+        }
+
+        function loadAppState() {
+            const raw = readLocalStorage(STORAGE_KEY);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.nickname === 'string' && parsed.nickname.trim()) {
+                        state.nickname = parsed.nickname.trim().slice(0, 18);
+                    }
+                    if (typeof parsed.muted === 'boolean') {
+                        state.muted = parsed.muted;
+                    }
+                    if (typeof parsed.coins === 'number' && parsed.coins >= 0) {
+                        state.coins = Math.floor(parsed.coins);
+                    }
+                    if (typeof parsed.testPoints === 'number' && parsed.testPoints >= 0) {
+                        state.testPoints = Math.floor(parsed.testPoints);
+                    }
+                    if (typeof parsed.testsSolvedCount === 'number' && parsed.testsSolvedCount >= 0) {
+                        state.testsSolvedCount = Math.floor(parsed.testsSolvedCount);
+                    }
+                    if (Array.isArray(parsed.unlockedTestIds)) {
+                        state.unlockedTestIds = parsed.unlockedTestIds.filter(id => typeof id === 'string');
+                    }
+                    if (parsed.bests && typeof parsed.bests === 'object') {
+                        Object.keys(state.bests).forEach(k => {
+                            if (typeof parsed.bests[k] === 'number' && parsed.bests[k] >= 0) {
+                                state.bests[k] = Math.floor(parsed.bests[k]);
+                            }
+                        });
+                    }
+                    if (Array.isArray(parsed.tests) && parsed.tests.length > 0) {
+                        state.tests = parsed.tests.filter(t => t && t.id && t.title && Array.isArray(t.questions) && t.questions.length > 0);
+                    }
+                } catch (_) {
+                    // Fallback to defaults cleanly
+                }
+            }
+            syncMuteButtonUI();
+            refreshAllScoreDisplays();
+            renderTestCatalog();
+        }
+
+        function persistAppState() {
+            writeLocalStorage(STORAGE_KEY, JSON.stringify({
+                nickname: state.nickname,
+                muted: state.muted,
+                coins: state.coins,
+                testPoints: state.testPoints,
+                testsSolvedCount: state.testsSolvedCount,
+                unlockedTestIds: state.unlockedTestIds,
+                bests: state.bests,
+                tests: state.tests
+            }));
+        }
+
+        const GAME_LABELS = {
+            mecha: 'Cyber Mecha',
+            racing: 'Neon Poyga',
+            math: "Matematik Cho'qqi",
+            space: 'Koinot Himoyachisi',
+            memory: 'Zukko Xotira'
+        };
+
+        function getTotalGameBests() {
+            return Object.keys(state.bests).reduce((sum, k) => sum + (Number(state.bests[k]) || 0), 0);
+        }
+
+        function getPlayerRatingScore() {
+            return getTotalGameBests() + (Number(state.testPoints) || 0) + (Number(state.testsSolvedCount) || 0) * 25;
+        }
+
+        function getRankTitle(points) {
+            if (points >= 1800) return '👑 Kiber Grandmaster';
+            if (points >= 900) return '⚡ Dono Ekspert';
+            if (points >= 350) return '🚀 Zukko Tadqiqotchi';
+            return '🌱 Yangi Ishtirokchi';
+        }
+
+        function submitGameScore(gameKey, score) {
+            const cleanScore = Math.max(0, Math.floor(Number(score) || 0));
+            const label = GAME_LABELS[gameKey] || gameKey;
+
+            if (cleanScore > (state.bests[gameKey] || 0)) {
+                state.bests[gameKey] = cleanScore;
+                playSynthSound('win', 0);
+            } else {
+                playSynthSound('gameover', 0);
+            }
+
+            let bonusCoins = 0;
+            if (cleanScore >= 100) {
+                bonusCoins = Math.min(35, Math.floor(cleanScore / 35));
+                state.coins += bonusCoins;
+            }
+
+            persistAppState();
+            refreshAllScoreDisplays();
+            const coinNote = bonusCoins > 0 ? ` (+${bonusCoins} tanga)` : '';
+            showToast(`${label}: ${cleanScore} ball saqlandi${coinNote}!`, 'success');
+        }
+
+        function refreshAllScoreDisplays() {
+            document.getElementById('header-player-name').textContent = state.nickname;
+            document.getElementById('header-coin-balance').textContent = state.coins.toLocaleString('uz-UZ');
+
+            const testCoinsEl = document.getElementById('test-tab-coins');
+            if (testCoinsEl) testCoinsEl.textContent = state.coins.toLocaleString('uz-UZ');
+
+            const keys = ['mecha', 'racing', 'math', 'space', 'memory'];
+            const totalGames = getTotalGameBests();
+            keys.forEach(k => {
+                const val = state.bests[k] || 0;
+                const cardEl = document.getElementById(`card-best-${k}`);
+                if (cardEl) cardEl.textContent = val;
+            });
+
+            document.getElementById('hero-total-best').textContent = getPlayerRatingScore().toLocaleString('uz-UZ');
+
+            const lbGames = document.getElementById('lb-best-games');
+            const lbTests = document.getElementById('lb-best-tests');
+            const lbCoins = document.getElementById('lb-coin-balance');
+            const lbSolved = document.getElementById('lb-tests-solved');
+            if (lbGames) lbGames.textContent = totalGames.toLocaleString('uz-UZ');
+            if (lbTests) lbTests.textContent = state.testPoints.toLocaleString('uz-UZ');
+            if (lbCoins) lbCoins.textContent = state.coins.toLocaleString('uz-UZ');
+            if (lbSolved) lbSolved.textContent = state.testsSolvedCount.toLocaleString('uz-UZ');
+
+            renderRatingLeaderboard();
+        }
+
+        function renderRatingLeaderboard() {
+            const tbody = document.getElementById('leaderboard-rows');
+            const podium = document.getElementById('rating-podium');
+            if (!tbody) return;
+
+            const sortBy = document.getElementById('rating-sort-select')?.value || 'ratingScore';
+            const playerRow = {
+                id: 'current-player',
+                player: state.nickname,
+                testsSolved: state.testsSolvedCount,
+                coins: state.coins,
+                ratingScore: getPlayerRatingScore(),
+                isPlayer: true
+            };
+
+            const combined = DEFAULT_RIVALS.map(r => ({ ...r, ratingScore: r.basePoints, isPlayer: false })).concat(playerRow);
+            combined.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+
+            if (podium) {
+                podium.innerHTML = '';
+                const topThree = combined.slice(0, 3);
+                const medals = ['🥇 1-O\'RIN', '🥈 2-O\'RIN', '🥉 3-O\'RIN'];
+                topThree.forEach((entry, idx) => {
+                    const card = document.createElement('div');
+                    card.className = entry.isPlayer
+                        ? 'glass-panel rounded-2xl p-4 border-2 border-cyan-400 bg-cyan-500/10'
+                        : 'glass-panel rounded-2xl p-4 border border-slate-800';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between text-xs font-display font-bold text-amber-300 mb-1.5">
+                            <span>${medals[idx]}</span>
+                            <span>${entry.coins} tanga</span>
+                        </div>
+                        <div class="font-bold text-base text-white truncate">${escapeHtml(entry.player)} ${entry.isPlayer ? '<span class="text-cyan-300 text-xs">(SIZ)</span>' : ''}</div>
+                        <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(getRankTitle(entry.ratingScore))}</div>
+                        <div class="font-display text-xl font-black text-cyan-300 mt-2">${Number(entry.ratingScore).toLocaleString('uz-UZ')} ball</div>
+                    `;
+                    podium.appendChild(card);
+                });
+            }
+
+            tbody.innerHTML = '';
+            combined.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = item.isPlayer
+                    ? 'bg-cyan-500/15 border-l-4 border-l-cyan-400 font-semibold'
+                    : 'hover:bg-slate-900/50';
+
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-display font-bold text-slate-300">${medal}</td>
+                    <td class="py-3.5 px-5 text-white">${escapeHtml(item.player)} ${item.isPlayer ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">SIZ</span>' : ''}</td>
+                    <td class="py-3.5 px-5 text-slate-300 text-xs sm:text-sm">${escapeHtml(getRankTitle(item.ratingScore))}</td>
+                    <td class="py-3.5 px-5 text-center font-display text-purple-300">${Number(item.testsSolved).toLocaleString('uz-UZ')}</td>
+                    <td class="py-3.5 px-5 text-center font-display text-amber-300">${Number(item.coins).toLocaleString('uz-UZ')}</td>
+                    <td class="py-3.5 px-5 text-right font-display font-bold text-cyan-300">${Number(item.ratingScore).toLocaleString('uz-UZ')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* =====================================================================
+           2. STEREO WEB AUDIO SYNTHESIZER (SAFE INIT & PANNING)
+           ===================================================================== */
+        let audioContext = null;
+
+        function ensureAudioContext() {
+            if (state.muted) return null;
+            try {
+                if (!audioContext) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    audioContext = new AudioCtx();
+                }
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume().catch(() => {});
+                }
+                return audioContext;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function toggleAudioMute() {
+            state.muted = !state.muted;
+            if (state.muted) {
+                stopSpeechSynthesis();
+            } else {
+                ensureAudioContext();
+                playSynthSound('click', 0);
+            }
+            syncMuteButtonUI();
+            persistAppState();
+            showToast(state.muted ? "Ovoz o'chirildi" : "Stereo ovoz yoqildi", 'info');
+        }
+
+        function syncMuteButtonUI() {
+            const btn = document.getElementById('mute-btn');
+            const icon = document.getElementById('mute-icon');
+            const label = document.getElementById('mute-label');
+            if (state.muted) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 hover:text-white transition text-xs sm:text-sm font-semibold';
+                icon.className = 'fa-solid fa-volume-xmark';
+                label.textContent = "O'chiq";
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition text-xs sm:text-sm font-semibold';
+                icon.className = 'fa-solid fa-volume-high';
+                label.textContent = 'Stereo';
+            }
+        }
+
+        function playSynthSound(kind, panValue = 0) {
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const clampedPan = Math.max(-1, Math.min(1, Number(panValue) || 0));
+
+                if (typeof ctx.createStereoPanner === 'function') {
+                    const panner = ctx.createStereoPanner();
+                    panner.pan.setValueAtTime(clampedPan, now);
+                    osc.connect(gain);
+                    gain.connect(panner);
+                    panner.connect(ctx.destination);
+                } else {
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                }
+
+                if (kind === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(940, now + 0.06);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } else if (kind === 'laser') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(980, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.13);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.start(now);
+                    osc.stop(now + 0.145);
+                } else if (kind === 'explosion') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(170, now);
+                    osc.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (kind === 'boost') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(740, now + 0.22);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                } else if (kind === 'win') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.09);
+                    osc.frequency.setValueAtTime(783.99, now + 0.18);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.27);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                } else if (kind === 'gameover') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(290, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.38);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.39);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                }
+            } catch (_) {}
+        }
+
+        function playToneFreq(freq, panValue = 0) {
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                if (typeof ctx.createStereoPanner === 'function') {
+                    const panner = ctx.createStereoPanner();
+                    panner.pan.setValueAtTime(Math.max(-1, Math.min(1, panValue)), now);
+                    osc.connect(gain);
+                    gain.connect(panner);
+                    panner.connect(ctx.destination);
+                } else {
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                }
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } catch (_) {}
+        }
+
+        /* =====================================================================
+           3. NAVIGATION, MODALS & TOASTS
+           ===================================================================== */
+        function switchTab(tabName) {
+            ensureAudioContext();
+            playSynthSound('click', 0);
+            stopAllActiveLoops();
+            if (tabName !== 'assistant') {
+                stopSpeechSynthesis();
+            }
+
+            state.activeTab = tabName;
+            ['games', 'assistant', 'create-test', 'solve-test', 'rating'].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tabName);
+            });
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+
+            if (tabName === 'solve-test') {
+                renderTestCatalog();
+                refreshAllScoreDisplays();
+            } else if (tabName === 'rating') {
+                renderRatingLeaderboard();
+                refreshAllScoreDisplays();
+            }
+        }
+
+        function openNicknameModal() {
+            playSynthSound('click', 0);
+            const modal = document.getElementById('nickname-modal');
+            const input = document.getElementById('nickname-input');
+            input.value = state.nickname;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            input.focus();
+        }
+
+        function closeNicknameModal() {
+            const modal = document.getElementById('nickname-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveNickname() {
+            const input = document.getElementById('nickname-input');
+            const val = input.value.trim();
+            if (val.length < 2) {
+                showToast("Kamida 2 ta belgi kiriting.", 'warning');
+                return;
+            }
+            state.nickname = val.slice(0, 18);
+            persistAppState();
+            refreshAllScoreDisplays();
+            closeNicknameModal();
+            playSynthSound('click', 0);
+            showToast(`Ismingiz "${state.nickname}" ga yangilandi`, 'success');
+        }
+
+        function showToast(msg, type = 'info') {
+            const stack = document.getElementById('toast-stack');
+            if (!stack) return;
+            const palette = {
+                info: 'border-cyan-500/50 bg-slate-900/95 text-cyan-200',
+                success: 'border-emerald-500/50 bg-slate-900/95 text-emerald-200',
+                warning: 'border-amber-500/50 bg-slate-900/95 text-amber-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 ${palette[type] || palette.info}`;
+            el.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${escapeHtml(msg)}</span>`;
+            stack.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 2800);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        /* =====================================================================
+           4. GAMES STAGE MANAGER & SAFE DPR CANVAS SIZING
+           ===================================================================== */
+        function launchGame(gameKey) {
+            ensureAudioContext();
+            playSynthSound('click', 0);
+            stopAllActiveLoops();
+            state.activeGame = gameKey;
+
+            document.getElementById('games-hero').classList.add('hidden');
+            document.getElementById('games-cards-grid').classList.add('hidden');
+            document.getElementById('active-game-stage').classList.remove('hidden');
+            document.getElementById('exit-game-btn').classList.remove('hidden');
+            document.getElementById('games-subtitle').textContent = `${GAME_LABELS[gameKey]} faol`;
+
+            ['mecha', 'racing', 'math', 'space', 'memory'].forEach(k => {
+                document.getElementById(`stage-${k}`).classList.toggle('hidden', k !== gameKey);
+            });
+
+            if (gameKey === 'mecha') resizeCanvasWithDPR('mecha-canvas', drawMecha);
+            if (gameKey === 'racing') resizeCanvasWithDPR('racing-canvas', drawRacing);
+            if (gameKey === 'space') resizeCanvasWithDPR('space-canvas', drawSpace);
+        }
+
+        function exitActiveGame() {
+            playSynthSound('click', 0);
+            stopAllActiveLoops();
+            state.activeGame = null;
+
+            document.getElementById('games-hero').classList.remove('hidden');
+            document.getElementById('games-cards-grid').classList.remove('hidden');
+            document.getElementById('active-game-stage').classList.add('hidden');
+            document.getElementById('exit-game-btn').classList.add('hidden');
+            document.getElementById('games-subtitle').textContent = "Boshlash uchun o'zingizga yoqqan o'yinni tanlang";
+        }
+
+        function stopAllActiveLoops() {
+            mecha.running = false;
+            if (mecha.rafId) cancelAnimationFrame(mecha.rafId);
+
+            racing.running = false;
+            if (racing.rafId) cancelAnimationFrame(racing.rafId);
+
+            mathGame.running = false;
+            if (mathGame.timerId) clearInterval(mathGame.timerId);
+
+            spaceGame.running = false;
+            if (spaceGame.rafId) cancelAnimationFrame(spaceGame.rafId);
+
+            memoryGame.inputEnabled = false;
+            memoryGame.timers.forEach(t => clearTimeout(t));
+            memoryGame.timers = [];
+        }
+
+        function resizeCanvasWithDPR(canvasId, redrawFn) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || !canvas.parentElement) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = Math.max(260, Math.floor(rect.width));
+            const height = Math.max(260, Math.floor(rect.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.dataset.logicalWidth = String(width);
+            canvas.dataset.logicalHeight = String(height);
+
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            if (typeof redrawFn === 'function') {
+                redrawFn();
+            }
+        }
+
+        function getCanvasSize(canvas) {
+            return {
+                w: Number(canvas.dataset.logicalWidth) || canvas.clientWidth || 600,
+                h: Number(canvas.dataset.logicalHeight) || canvas.clientHeight || 420
+            };
+        }
+
+        /* =====================================================================
+           5. GAME 1: CYBER MECHA
+           ===================================================================== */
+        const mecha = {
+            running: false,
+            rafId: null,
+            score: 0,
+            wave: 1,
+            hp: 100,
+            maxHp: 100,
+            emp: 25,
+            player: { x: 300, y: 220, r: 19, speed: 4.3, angle: 0, dashTimer: 0, dashCd: 0, invuln: 0, vx: 0, vy: 0 },
+            aim: { x: 420, y: 220, hasMouse: false },
+            keys: {},
+            mouseDown: false,
+            lastShot: 0,
+            bullets: [],
+            enemyShots: [],
+            enemies: [],
+            particles: [],
+            empRing: null,
+            spawnLeft: 0,
+            spawnTick: 0
+        };
+
+        function startMechaGame() {
+            ensureAudioContext();
+            playSynthSound('boost', 0);
+            resizeCanvasWithDPR('mecha-canvas');
+            const canvas = document.getElementById('mecha-canvas');
+            const { w, h } = getCanvasSize(canvas);
+
+            document.getElementById('mecha-overlay').classList.add('hidden');
+            mecha.running = true;
+            mecha.score = 0;
+            mecha.wave = 1;
+            mecha.hp = 100;
+            mecha.maxHp = 100;
+            mecha.emp = 30;
+            mecha.player = { x: w / 2, y: h / 2, r: 19, speed: 4.3, angle: 0, dashTimer: 0, dashCd: 0, invuln: 0, vx: 0, vy: 0 };
+            mecha.aim.x = w / 2 + 90;
+            mecha.aim.y = h / 2;
+            mecha.bullets = [];
+            mecha.enemyShots = [];
+            mecha.enemies = [];
+            mecha.particles = [];
+            mecha.empRing = null;
+            mecha.spawnLeft = 6;
+            mecha.spawnTick = 10;
+
+            updateMechaHUD();
+            mechaLoop();
+        }
+
+        function updateMechaHUD() {
+            document.getElementById('mecha-hud-wave').textContent = mecha.wave;
+            document.getElementById('mecha-hud-score').textContent = mecha.score;
+            document.getElementById('mecha-hud-hp').style.width = `${Math.max(0, (mecha.hp / mecha.maxHp) * 100)}%`;
+            document.getElementById('mecha-hud-emp').style.width = `${Math.max(0, Math.min(100, mecha.emp))}%`;
+        }
+
+        function triggerMechaDash() {
+            if (!mecha.running) return;
+            const p = mecha.player;
+            if (p.dashCd > 0 || p.dashTimer > 0) return;
+
+            let dx = 0, dy = 0;
+            if (mecha.keys['w'] || mecha.keys['W'] || mecha.keys['ArrowUp']) dy -= 1;
+            if (mecha.keys['s'] || mecha.keys['S'] || mecha.keys['ArrowDown']) dy += 1;
+            if (mecha.keys['a'] || mecha.keys['A'] || mecha.keys['ArrowLeft']) dx -= 1;
+            if (mecha.keys['d'] || mecha.keys['D'] || mecha.keys['ArrowRight']) dx += 1;
+
+            if (dx === 0 && dy === 0) {
+                dx = Math.cos(p.angle);
+                dy = Math.sin(p.angle);
+            } else {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            }
+
+            p.vx = dx * 13;
+            p.vy = dy * 13;
+            p.dashTimer = 10;
+            p.dashCd = 45;
+            p.invuln = 16;
+
+            const canvas = document.getElementById('mecha-canvas');
+            const { w } = getCanvasSize(canvas);
+            playSynthSound('boost', (p.x / w) * 2 - 1);
+            spawnBurst(mecha.particles, p.x, p.y, '#22d3ee', 10);
+        }
+
+        function triggerMechaEMP() {
+            if (!mecha.running) return;
+            if (mecha.emp < 100) {
+                showToast("EMP zarba uchun 100% energiya kerak!", 'warning');
+                return;
+            }
+            mecha.emp = 0;
+            mecha.empRing = { x: mecha.player.x, y: mecha.player.y, r: 18, maxR: 320 };
+            mecha.enemyShots = [];
+            playSynthSound('explosion', 0);
+
+            for (let i = mecha.enemies.length - 1; i >= 0; i--) {
+                const en = mecha.enemies[i];
+                if (Math.hypot(en.x - mecha.player.x, en.y - mecha.player.y) <= 330) {
+                    en.hp -= 45;
+                    en.stun = 60;
+                    if (en.hp <= 0) {
+                        mecha.score += en.pts;
+                        spawnBurst(mecha.particles, en.x, en.y, en.color, 16);
+                        mecha.enemies.splice(i, 1);
+                    }
+                }
+            }
+            updateMechaHUD();
+        }
+
+        function fireMechaShot() {
+            if (!mecha.running) return;
+            const now = performance.now();
+            if (now - mecha.lastShot < 160) return;
+            mecha.lastShot = now;
+
+            const canvas = document.getElementById('mecha-canvas');
+            const { w } = getCanvasSize(canvas);
+            const p = mecha.player;
+            playSynthSound('laser', (p.x / w) * 2 - 1);
+
+            mecha.bullets.push({
+                x: p.x + Math.cos(p.angle) * 24,
+                y: p.y + Math.sin(p.angle) * 24,
+                vx: Math.cos(p.angle) * 11,
+                vy: Math.sin(p.angle) * 11,
+                dmg: 18,
+                life: 68
+            });
+        }
+
+        function spawnMechaEnemy() {
+            const canvas = document.getElementById('mecha-canvas');
+            const { w, h } = getCanvasSize(canvas);
+            const edge = Math.floor(Math.random() * 4);
+            let x = 0, y = 0;
+            if (edge === 0) { x = Math.random() * w; y = -20; }
+            else if (edge === 1) { x = w + 20; y = Math.random() * h; }
+            else if (edge === 2) { x = Math.random() * w; y = h + 20; }
+            else { x = -20; y = Math.random() * h; }
+
+            const heavy = mecha.wave >= 2 && Math.random() < 0.35;
+            mecha.enemies.push({
+                type: heavy ? 'mech' : 'drone',
+                x, y,
+                r: heavy ? 22 : 15,
+                hp: heavy ? 45 + mecha.wave * 6 : 22 + mecha.wave * 3,
+                speed: heavy ? 1.4 : 2.2,
+                pts: heavy ? 60 : 30,
+                color: heavy ? '#f43f5e' : '#a855f7',
+                cd: 95 + Math.floor(Math.random() * 45),
+                telegraph: 0,
+                aimAngle: 0,
+                stun: 0
+            });
+        }
+
+        function mechaLoop() {
+            if (!mecha.running) return;
+            const canvas = document.getElementById('mecha-canvas');
+            const { w, h } = getCanvasSize(canvas);
+            const p = mecha.player;
+
+            if (p.dashCd > 0) p.dashCd--;
+            if (p.invuln > 0) p.invuln--;
+
+            if (p.dashTimer > 0) {
+                p.dashTimer--;
+                p.x += p.vx;
+                p.y += p.vy;
+            } else {
+                let mx = 0, my = 0;
+                if (mecha.keys['w'] || mecha.keys['W'] || mecha.keys['ArrowUp']) my -= 1;
+                if (mecha.keys['s'] || mecha.keys['S'] || mecha.keys['ArrowDown']) my += 1;
+                if (mecha.keys['a'] || mecha.keys['A'] || mecha.keys['ArrowLeft']) mx -= 1;
+                if (mecha.keys['d'] || mecha.keys['D'] || mecha.keys['ArrowRight']) mx += 1;
+                if (mx && my) { mx *= 0.7071; my *= 0.7071; }
+                p.x += mx * p.speed;
+                p.y += my * p.speed;
+            }
+
+            p.x = Math.max(p.r + 10, Math.min(w - p.r - 10, p.x));
+            p.y = Math.max(p.r + 10, Math.min(h - p.r - 10, p.y));
+
+            if (mecha.aim.hasMouse) {
+                p.angle = Math.atan2(mecha.aim.y - p.y, mecha.aim.x - p.x);
+            } else if (mecha.enemies.length > 0) {
+                const target = mecha.enemies[0];
+                p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+            }
+
+            if (mecha.mouseDown || mecha.keys[' ']) {
+                fireMechaShot();
+            }
+
+            if (mecha.spawnLeft > 0) {
+                mecha.spawnTick--;
+                if (mecha.spawnTick <= 0) {
+                    spawnMechaEnemy();
+                    mecha.spawnLeft--;
+                    mecha.spawnTick = Math.max(20, 44 - mecha.wave * 3);
+                }
+            } else if (mecha.enemies.length === 0) {
+                mecha.wave++;
+                mecha.hp = Math.min(mecha.maxHp, mecha.hp + 15);
+                mecha.emp = Math.min(100, mecha.emp + 25);
+                mecha.spawnLeft = 5 + mecha.wave * 3;
+                mecha.spawnTick = 25;
+                playSynthSound('win', 0);
+                updateMechaHUD();
+            }
+
+            if (mecha.empRing) {
+                mecha.empRing.r += 15;
+                if (mecha.empRing.r >= mecha.empRing.maxR) mecha.empRing = null;
+            }
+
+            for (let i = mecha.bullets.length - 1; i >= 0; i--) {
+                const b = mecha.bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                b.life--;
+                if (b.life <= 0 || b.x < 0 || b.x > w || b.y < 0 || b.y > h) {
+                    mecha.bullets.splice(i, 1);
+                }
+            }
+
+            for (let i = mecha.enemies.length - 1; i >= 0; i--) {
+                const en = mecha.enemies[i];
+                if (en.stun > 0) {
+                    en.stun--;
+                } else {
+                    const ang = Math.atan2(p.y - en.y, p.x - en.x);
+                    const dist = Math.hypot(p.x - en.x, p.y - en.y);
+                    if (en.telegraph > 0) {
+                        en.telegraph--;
+                        if (en.telegraph === 0) {
+                            mecha.enemyShots.push({
+                                x: en.x + Math.cos(en.aimAngle) * (en.r + 5),
+                                y: en.y + Math.sin(en.aimAngle) * (en.r + 5),
+                                vx: Math.cos(en.aimAngle) * 4.8,
+                                vy: Math.sin(en.aimAngle) * 4.8,
+                                dmg: en.type === 'mech' ? 16 : 10,
+                                life: 110
+                            });
+                            en.cd = 115;
+                        }
+                    } else {
+                        if (dist > 110) {
+                            en.x += Math.cos(ang) * en.speed;
+                            en.y += Math.sin(ang) * en.speed;
+                        }
+                        en.cd--;
+                        if (en.cd <= 0) {
+                            en.telegraph = 26;
+                            en.aimAngle = ang;
+                        }
+                    }
+                }
+
+                let killed = false;
+                for (let j = mecha.bullets.length - 1; j >= 0; j--) {
+                    const b = mecha.bullets[j];
+                    if (Math.hypot(en.x - b.x, en.y - b.y) < en.r + 6) {
+                        mecha.bullets.splice(j, 1);
+                        en.hp -= b.dmg;
+                        spawnBurst(mecha.particles, b.x, b.y, '#22d3ee', 4);
+                        if (en.hp <= 0) {
+                            playSynthSound('explosion', (en.x / w) * 2 - 1);
+                            mecha.score += en.pts;
+                            mecha.emp = Math.min(100, mecha.emp + 14);
+                            spawnBurst(mecha.particles, en.x, en.y, en.color, 16);
+                            mecha.enemies.splice(i, 1);
+                            updateMechaHUD();
+                            killed = true;
+                        }
+                        break;
+                    }
+                }
+                if (killed) continue;
+
+                if (Math.hypot(en.x - p.x, en.y - p.y) < en.r + p.r && p.invuln === 0) {
+                    hitMechaPlayer(12, en.x);
+                }
+            }
+
+            for (let i = mecha.enemyShots.length - 1; i >= 0; i--) {
+                const es = mecha.enemyShots[i];
+                es.x += es.vx;
+                es.y += es.vy;
+                es.life--;
+                if (Math.hypot(es.x - p.x, es.y - p.y) < p.r + 5 && p.invuln === 0) {
+                    hitMechaPlayer(es.dmg, es.x);
+                    mecha.enemyShots.splice(i, 1);
+                    continue;
+                }
+                if (es.life <= 0 || es.x < -20 || es.x > w + 20 || es.y < -20 || es.y > h + 20) {
+                    mecha.enemyShots.splice(i, 1);
+                }
+            }
+
+            for (let i = mecha.particles.length - 1; i >= 0; i--) {
+                const pt = mecha.particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life--;
+                if (pt.life <= 0) mecha.particles.splice(i, 1);
+            }
+
+            drawMecha();
+            if (mecha.running) {
+                mecha.rafId = requestAnimationFrame(mechaLoop);
+            }
+        }
+
+        function hitMechaPlayer(dmg, srcX) {
+            const canvas = document.getElementById('mecha-canvas');
+            const { w } = getCanvasSize(canvas);
+            playSynthSound('explosion', (srcX / w) * 2 - 1);
+            mecha.hp = Math.max(0, mecha.hp - dmg);
+            mecha.player.invuln = 26;
+            spawnBurst(mecha.particles, mecha.player.x, mecha.player.y, '#f43f5e', 12);
+            updateMechaHUD();
+
+            if (mecha.hp <= 0) {
+                mecha.running = false;
+                submitGameScore('mecha', mecha.score);
+                document.getElementById('mecha-overlay-title').textContent = "MEXA ISHDAN CHIQDI";
+                document.getElementById('mecha-overlay-desc').textContent = `Siz ${mecha.wave}-to'lqinda ${mecha.score} ball to'pladingiz.`;
+                document.getElementById('mecha-overlay').classList.remove('hidden');
+            }
+        }
+
+        function drawMecha() {
+            const canvas = document.getElementById('mecha-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const { w, h } = getCanvasSize(canvas);
+
+            ctx.fillStyle = '#050814';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= w; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            if (mecha.empRing) {
+                ctx.save();
+                ctx.strokeStyle = '#c084fc';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(mecha.empRing.x, mecha.empRing.y, mecha.empRing.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            mecha.enemies.forEach(en => {
+                if (en.telegraph > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+                    ctx.setLineDash([7, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(en.x, en.y);
+                    ctx.lineTo(en.x + Math.cos(en.aimAngle) * 220, en.y + Math.sin(en.aimAngle) * 220);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                ctx.fillStyle = en.stun > 0 ? '#38bdf8' : en.color;
+                ctx.beginPath();
+                ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#fb7185';
+            mecha.enemyShots.forEach(es => {
+                ctx.beginPath(); ctx.arc(es.x, es.y, 5.5, 0, Math.PI * 2); ctx.fill();
+            });
+
+            ctx.fillStyle = '#22d3ee';
+            mecha.bullets.forEach(b => {
+                ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2); ctx.fill();
+            });
+
+            const p = mecha.player;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            if (p.invuln > 0 && Math.floor(p.invuln / 3) % 2 === 0) ctx.globalAlpha = 0.5;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.roundRect(-15, -20, 22, 40, 6);
+            ctx.fill();
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(6, -3.5, 19, 7);
+            ctx.restore();
+
+            mecha.particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            });
+        }
+
+        /* =====================================================================
+           6. GAME 2: NEON POYGA
+           ===================================================================== */
+        const racing = {
+            running: false,
+            rafId: null,
+            score: 0,
+            speed: 6.5,
+            boosting: false,
+            lane: 1,
+            carX: 150,
+            targetX: 150,
+            roadOffset: 0,
+            obstacles: [],
+            pickups: [],
+            spawnTimer: 0
+        };
+
+        function startRacingGame() {
+            ensureAudioContext();
+            playSynthSound('boost', 0);
+            resizeCanvasWithDPR('racing-canvas');
+            const canvas = document.getElementById('racing-canvas');
+            const { w } = getCanvasSize(canvas);
+
+            document.getElementById('racing-overlay').classList.add('hidden');
+            racing.running = true;
+            racing.score = 0;
+            racing.speed = 6.5;
+            racing.boosting = false;
+            racing.lane = 1;
+            racing.carX = w / 2;
+            racing.targetX = w / 2;
+            racing.obstacles = [];
+            racing.pickups = [];
+            racing.spawnTimer = 0;
+
+            racingLoop();
+        }
+
+        function steerRacing(dir) {
+            if (!racing.running) return;
+            const nextLane = Math.max(0, Math.min(2, racing.lane + dir));
+            if (nextLane !== racing.lane) {
+                racing.lane = nextLane;
+                const canvas = document.getElementById('racing-canvas');
+                const { w } = getCanvasSize(canvas);
+                racing.targetX = (w / 3) * racing.lane + (w / 6);
+                playSynthSound('click', (racing.lane - 1) * 0.75);
+            }
+        }
+
+        function setRacingBoost(active) {
+            if (!racing.running) return;
+            if (active && !racing.boosting) playSynthSound('boost', 0);
+            racing.boosting = active;
+            document.getElementById('racing-boost-badge').classList.toggle('hidden', !active);
+        }
+
+        function racingLoop() {
+            if (!racing.running) return;
+            const canvas = document.getElementById('racing-canvas');
+            const { w, h } = getCanvasSize(canvas);
+            const laneW = w / 3;
+
+            const activeSpeed = racing.boosting ? racing.speed * 1.55 : racing.speed;
+            racing.roadOffset = (racing.roadOffset + activeSpeed) % 60;
+            racing.score += racing.boosting ? 2 : 1;
+            racing.speed = Math.min(14.5, 6.5 + racing.score / 900);
+            racing.carX += (racing.targetX - racing.carX) * 0.24;
+
+            const displayPts = Math.floor(racing.score / 5);
+            document.getElementById('racing-hud-score').textContent = displayPts;
+            document.getElementById('racing-hud-speed').textContent = Math.floor(activeSpeed * 22);
+
+            racing.spawnTimer++;
+            if (racing.spawnTimer >= Math.max(26, Math.floor(54 - racing.speed * 2))) {
+                racing.spawnTimer = 0;
+                const obsLane = Math.floor(Math.random() * 3);
+                racing.obstacles.push({
+                    lane: obsLane,
+                    x: laneW * obsLane + laneW / 2,
+                    y: -45,
+                    w: Math.min(48, laneW * 0.52),
+                    h: 68
+                });
+                if (Math.random() > 0.45) {
+                    const pLane = (obsLane + 1) % 3;
+                    racing.pickups.push({ lane: pLane, x: laneW * pLane + laneW / 2, y: -45, r: 13 });
+                }
+            }
+
+            const carY = h - 84;
+            for (let i = racing.obstacles.length - 1; i >= 0; i--) {
+                const obs = racing.obstacles[i];
+                obs.y += activeSpeed;
+                if (Math.abs(obs.x - racing.carX) < (obs.w + 40) * 0.4 && Math.abs(obs.y - carY) < 56) {
+                    racing.running = false;
+                    setRacingBoost(false);
+                    submitGameScore('racing', displayPts);
+                    document.getElementById('racing-overlay-title').textContent = "TO'QNASHUV";
+                    document.getElementById('racing-overlay-desc').textContent = `Siz ${displayPts} ball to'pladingiz.`;
+                    document.getElementById('racing-overlay').classList.remove('hidden');
+                    return;
+                }
+                if (obs.y > h + 70) racing.obstacles.splice(i, 1);
+            }
+
+            for (let i = racing.pickups.length - 1; i >= 0; i--) {
+                const pk = racing.pickups[i];
+                pk.y += activeSpeed;
+                if (Math.abs(pk.x - racing.carX) < 38 && Math.abs(pk.y - carY) < 46) {
+                    racing.score += 120;
+                    playSynthSound('win', (pk.lane - 1) * 0.7);
+                    racing.pickups.splice(i, 1);
+                    continue;
+                }
+                if (pk.y > h + 40) racing.pickups.splice(i, 1);
+            }
+
+            drawRacing();
+            if (racing.running) {
+                racing.rafId = requestAnimationFrame(racingLoop);
+            }
+        }
+
+        function drawRacing() {
+            const canvas = document.getElementById('racing-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const { w, h } = getCanvasSize(canvas);
+            const laneW = w / 3;
+
+            ctx.fillStyle = '#060914';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([28, 28]);
+            ctx.lineDashOffset = -racing.roadOffset;
+            for (let l = 1; l < 3; l++) {
+                ctx.beginPath(); ctx.moveTo(laneW * l, 0); ctx.lineTo(laneW * l, h); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            racing.pickups.forEach(pk => {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2); ctx.fill();
+            });
+
+            racing.obstacles.forEach(obs => {
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.roundRect(obs.x - obs.w / 2, obs.y - obs.h / 2, obs.w, obs.h, 10);
+                ctx.fill();
+            });
+
+            const carY = h - 84;
+            ctx.fillStyle = racing.boosting ? '#fbbf24' : '#22d3ee';
+            ctx.beginPath();
+            ctx.roundRect(racing.carX - 22, carY - 34, 44, 68, 11);
+            ctx.fill();
+        }
+
+        /* =====================================================================
+           7. GAME 3: MATEMATIK CHO'QQI
+           ===================================================================== */
+        const mathGame = {
+            running: false,
+            score: 0,
+            altitude: 0,
+            streak: 0,
+            timeLeft: 30,
+            answer: 0,
+            timerId: null
+        };
+
+        function startMathGame() {
+            ensureAudioContext();
+            playSynthSound('click', 0);
+            mathGame.running = true;
+            mathGame.score = 0;
+            mathGame.altitude = 0;
+            mathGame.streak = 0;
+            mathGame.timeLeft = 30;
+
+            document.getElementById('math-intro').classList.add('hidden');
+            document.getElementById('math-active').classList.remove('hidden');
+            updateMathHUD();
+            nextMathProblem();
+
+            if (mathGame.timerId) clearInterval(mathGame.timerId);
+            mathGame.timerId = setInterval(() => {
+                mathGame.timeLeft--;
+                updateMathHUD();
+                if (mathGame.timeLeft <= 0) {
+                    finishMathGame();
+                }
+            }, 1000);
+        }
+
+        function updateMathHUD() {
+            document.getElementById('math-hud-alt').textContent = mathGame.altitude;
+            document.getElementById('math-hud-streak').textContent = `${mathGame.streak}x`;
+            document.getElementById('math-hud-time').textContent = mathGame.timeLeft;
+            document.getElementById('math-hud-score').textContent = mathGame.score;
+            document.getElementById('math-progress').style.width = `${Math.min(100, Math.max(4, (mathGame.altitude / 1500) * 100))}%`;
+        }
+
+        function nextMathProblem() {
+            const ops = ['+', '-', '*', '/'];
+            const op = ops[Math.floor(Math.random() * ops.length)];
+            let a, b, ans;
+
+            if (op === '+') {
+                a = Math.floor(Math.random() * 25) + 5;
+                b = Math.floor(Math.random() * 25) + 3;
+                ans = a + b;
+            } else if (op === '-') {
+                a = Math.floor(Math.random() * 35) + 15;
+                b = Math.floor(Math.random() * (a - 3)) + 2;
+                ans = a - b;
+            } else if (op === '*') {
+                a = Math.floor(Math.random() * 9) + 2;
+                b = Math.floor(Math.random() * 9) + 2;
+                ans = a * b;
+            } else {
+                b = Math.floor(Math.random() * 8) + 2;
+                ans = Math.floor(Math.random() * 9) + 2;
+                a = b * ans;
+            }
+
+            mathGame.answer = ans;
+            const sym = op === '*' ? '×' : op === '/' ? '÷' : op;
+            document.getElementById('math-question').textContent = `${a} ${sym} ${b} = ?`;
+
+            const set = new Set([ans]);
+            while (set.size < 4) {
+                const candidate = ans + (Math.floor(Math.random() * 9) - 4);
+                if (candidate >= 0) set.add(candidate);
+            }
+
+            const choices = Array.from(set).sort(() => Math.random() - 0.5);
+            const box = document.getElementById('math-choices');
+            box.innerHTML = '';
+            choices.forEach((val, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 font-display text-xl font-bold text-white transition';
+                btn.textContent = val;
+                btn.onclick = () => checkMathChoice(val, idx);
+                box.appendChild(btn);
+            });
+        }
+
+        function checkMathChoice(val, idx) {
+            if (!mathGame.running) return;
+            const pan = idx % 2 === 0 ? -0.5 : 0.5;
+            if (val === mathGame.answer) {
+                mathGame.streak++;
+                mathGame.altitude += 100;
+                mathGame.score += 25 + mathGame.streak * 5;
+                mathGame.timeLeft = Math.min(45, mathGame.timeLeft + 2);
+                playSynthSound('win', pan);
+                updateMathHUD();
+                nextMathProblem();
+            } else {
+                mathGame.streak = 0;
+                mathGame.timeLeft = Math.max(1, mathGame.timeLeft - 3);
+                playSynthSound('gameover', pan);
+                updateMathHUD();
+                nextMathProblem();
+            }
+        }
+
+        function finishMathGame() {
+            clearInterval(mathGame.timerId);
+            mathGame.running = false;
+            submitGameScore('math', mathGame.score);
+            document.getElementById('math-active').classList.add('hidden');
+            document.getElementById('math-intro').classList.remove('hidden');
+        }
+
+        /* =====================================================================
+           8. GAME 4: KOINOT HIMOYACHISI
+           ===================================================================== */
+        const spaceGame = {
+            running: false,
+            rafId: null,
+            shipX: 200,
+            score: 0,
+            lives: 3,
+            wave: 1,
+            keys: {},
+            bullets: [],
+            enemies: [],
+            particles: [],
+            lastShot: 0,
+            spawnTimer: 0
+        };
+
+        function startSpaceGame() {
+            ensureAudioContext();
+            playSynthSound('boost', 0);
+            resizeCanvasWithDPR('space-canvas');
+            const canvas = document.getElementById('space-canvas');
+            const { w } = getCanvasSize(canvas);
+
+            document.getElementById('space-overlay').classList.add('hidden');
+            spaceGame.running = true;
+            spaceGame.shipX = w / 2;
+            spaceGame.score = 0;
+            spaceGame.lives = 3;
+            spaceGame.wave = 1;
+            spaceGame.bullets = [];
+            spaceGame.enemies = [];
+            spaceGame.particles = [];
+            spaceGame.spawnTimer = 0;
+
+            updateSpaceHUD();
+            spaceLoop();
+        }
+
+        function updateSpaceHUD() {
+            document.getElementById('space-hud-score').textContent = spaceGame.score;
+            document.getElementById('space-hud-lives').textContent = spaceGame.lives;
+            document.getElementById('space-hud-wave').textContent = spaceGame.wave;
+        }
+
+        function nudgeSpaceShip(dx) {
+            if (!spaceGame.running) return;
+            const canvas = document.getElementById('space-canvas');
+            const { w } = getCanvasSize(canvas);
+            spaceGame.shipX = Math.max(26, Math.min(w - 26, spaceGame.shipX + dx));
+        }
+
+        function fireSpaceShot() {
+            if (!spaceGame.running) return;
+            const now = performance.now();
+            if (now - spaceGame.lastShot < 180) return;
+            spaceGame.lastShot = now;
+
+            const canvas = document.getElementById('space-canvas');
+            const { w, h } = getCanvasSize(canvas);
+            playSynthSound('laser', (spaceGame.shipX / w) * 2 - 1);
+            spaceGame.bullets.push({ x: spaceGame.shipX, y: h - 58 });
+        }
+
+        function spaceLoop() {
+            if (!spaceGame.running) return;
+            const canvas = document.getElementById('space-canvas');
+            const { w, h } = getCanvasSize(canvas);
+
+            if (spaceGame.keys['ArrowLeft'] || spaceGame.keys['a'] || spaceGame.keys['A']) nudgeSpaceShip(-5.5);
+            if (spaceGame.keys['ArrowRight'] || spaceGame.keys['d'] || spaceGame.keys['D']) nudgeSpaceShip(5.5);
+            if (spaceGame.keys[' ']) fireSpaceShot();
+
+            spaceGame.spawnTimer++;
+            if (spaceGame.spawnTimer >= Math.max(24, 58 - spaceGame.wave * 4)) {
+                spaceGame.spawnTimer = 0;
+                spaceGame.enemies.push({
+                    x: Math.random() * (w - 50) + 25,
+                    y: -24,
+                    r: 18,
+                    speed: 2.2 + spaceGame.wave * 0.3
+                });
+            }
+
+            for (let i = spaceGame.bullets.length - 1; i >= 0; i--) {
+                spaceGame.bullets[i].y -= 9;
+                if (spaceGame.bullets[i].y < -12) spaceGame.bullets.splice(i, 1);
+            }
+
+            for (let i = spaceGame.enemies.length - 1; i >= 0; i--) {
+                const en = spaceGame.enemies[i];
+                en.y += en.speed;
+
+                let hit = false;
+                for (let j = spaceGame.bullets.length - 1; j >= 0; j--) {
+                    const b = spaceGame.bullets[j];
+                    if (Math.hypot(en.x - b.x, en.y - b.y) < en.r + 6) {
+                        spaceGame.bullets.splice(j, 1);
+                        spaceGame.score += 25;
+                        spaceGame.wave = Math.floor(spaceGame.score / 250) + 1;
+                        playSynthSound('explosion', (en.x / w) * 2 - 1);
+                        spawnBurst(spaceGame.particles, en.x, en.y, '#c084fc', 12);
+                        spaceGame.enemies.splice(i, 1);
+                        updateSpaceHUD();
+                        hit = true;
+                        break;
+                    }
+                }
+                if (hit) continue;
+
+                if (en.y > h + 15 || Math.hypot(en.x - spaceGame.shipX, en.y - (h - 42)) < en.r + 18) {
+                    spaceGame.enemies.splice(i, 1);
+                    spaceGame.lives--;
+                    playSynthSound('gameover', (en.x / w) * 2 - 1);
+                    updateSpaceHUD();
+
+                    if (spaceGame.lives <= 0) {
+                        spaceGame.running = false;
+                        submitGameScore('space', spaceGame.score);
+                        document.getElementById('space-overlay-title').textContent = "MISSIYA TUGADI";
+                        document.getElementById('space-overlay-desc').textContent = `Siz ${spaceGame.score} ball to'pladingiz.`;
+                        document.getElementById('space-overlay').classList.remove('hidden');
+                        return;
+                    }
+                }
+            }
+
+            for (let i = spaceGame.particles.length - 1; i >= 0; i--) {
+                const pt = spaceGame.particles[i];
+                pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+                if (pt.life <= 0) spaceGame.particles.splice(i, 1);
+            }
+
+            drawSpace();
+            if (spaceGame.running) {
+                spaceGame.rafId = requestAnimationFrame(spaceLoop);
+            }
+        }
+
+        function drawSpace() {
+            const canvas = document.getElementById('space-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const { w, h } = getCanvasSize(canvas);
+
+            ctx.fillStyle = '#050711';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#22d3ee';
+            spaceGame.bullets.forEach(b => ctx.fillRect(b.x - 2.5, b.y - 10, 5, 14));
+
+            ctx.fillStyle = '#a855f7';
+            spaceGame.enemies.forEach(en => {
+                ctx.beginPath();
+                ctx.moveTo(en.x, en.y + en.r);
+                ctx.lineTo(en.x - en.r, en.y - en.r * 0.7);
+                ctx.lineTo(en.x + en.r, en.y - en.r * 0.7);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            const sx = spaceGame.shipX;
+            const sy = h - 42;
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 22);
+            ctx.lineTo(sx - 20, sy + 16);
+            ctx.lineTo(sx + 20, sy + 16);
+            ctx.closePath();
+            ctx.fill();
+
+            spaceGame.particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            });
+        }
+
+        /* =====================================================================
+           9. GAME 5: ZUKKO XOTIRA
+           ===================================================================== */
+        const memoryGame = {
+            sequence: [],
+            stepIndex: 0,
+            round: 1,
+            combo: 0,
+            score: 0,
+            inputEnabled: false,
+            timers: []
+        };
+
+        const TILE_FREQS = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3];
+
+        function startMemoryGame() {
+            ensureAudioContext();
+            playSynthSound('click', 0);
+            memoryGame.timers.forEach(t => clearTimeout(t));
+            memoryGame.timers = [];
+
+            memoryGame.sequence = [];
+            memoryGame.stepIndex = 0;
+            memoryGame.round = 1;
+            memoryGame.combo = 0;
+            memoryGame.score = 0;
+            memoryGame.inputEnabled = false;
+
+            updateMemoryHUD();
+            addMemoryRound();
+        }
+
+        function updateMemoryHUD() {
+            document.getElementById('memory-hud-round').textContent = memoryGame.round;
+            document.getElementById('memory-hud-combo').textContent = memoryGame.combo;
+            document.getElementById('memory-hud-score').textContent = memoryGame.score;
+        }
+
+        function addMemoryRound() {
+            memoryGame.inputEnabled = false;
+            memoryGame.stepIndex = 0;
+            memoryGame.sequence.push(Math.floor(Math.random() * 9));
+            document.getElementById('memory-status-text').textContent = "Ketma-ketlikni kuzating...";
+
+            memoryGame.sequence.forEach((tileIdx, order) => {
+                const startDelay = order * 560 + 250;
+                const t1 = setTimeout(() => flashMemoryTile(tileIdx, 'lit'), startDelay);
+                const t2 = setTimeout(() => clearMemoryFlash(tileIdx), startDelay + 340);
+                memoryGame.timers.push(t1, t2);
+            });
+
+            const doneDelay = memoryGame.sequence.length * 560 + 420;
+            const t3 = setTimeout(() => {
+                memoryGame.inputEnabled = true;
+                document.getElementById('memory-status-text').textContent = "Endi siz takrorlang!";
+            }, doneDelay);
+            memoryGame.timers.push(t3);
+        }
+
+        function flashMemoryTile(idx, cls) {
+            const tile = document.querySelector(`.memory-tile[data-idx="${idx}"]`);
+            if (tile) tile.classList.add(cls);
+            const pan = ((idx % 3) - 1) * 0.75;
+            playToneFreq(TILE_FREQS[idx] || 440, pan);
+        }
+
+        function clearMemoryFlash(idx) {
+            const tile = document.querySelector(`.memory-tile[data-idx="${idx}"]`);
+            if (tile) tile.classList.remove('lit', 'flash-error');
+        }
+
+        function handleMemoryTileClick(idx) {
+            if (!memoryGame.inputEnabled) return;
+            const expected = memoryGame.sequence[memoryGame.stepIndex];
+
+            if (idx === expected) {
+                flashMemoryTile(idx, 'lit');
+                const t = setTimeout(() => clearMemoryFlash(idx), 220);
+                memoryGame.timers.push(t);
+
+                memoryGame.stepIndex++;
+                memoryGame.combo++;
+                memoryGame.score += 15 + memoryGame.combo * 3;
+                updateMemoryHUD();
+
+                if (memoryGame.stepIndex >= memoryGame.sequence.length) {
+                    memoryGame.inputEnabled = false;
+                    memoryGame.round++;
+                    memoryGame.score += 40;
+                    updateMemoryHUD();
+                    playSynthSound('win', 0);
+                    const nextT = setTimeout(addMemoryRound, 700);
+                    memoryGame.timers.push(nextT);
+                }
+            } else {
+                memoryGame.inputEnabled = false;
+                flashMemoryTile(idx, 'flash-error');
+                const errT = setTimeout(() => clearMemoryFlash(idx), 350);
+                memoryGame.timers.push(errT);
+
+                document.getElementById('memory-status-text').textContent = `Xato! Yakuniy ball: ${memoryGame.score}. Yana urinib ko'ring.`;
+                submitGameScore('memory', memoryGame.score);
+            }
+        }
+
+        function spawnBurst(list, x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const spd = Math.random() * 3.5 + 1;
+                list.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    r: Math.random() * 3 + 1.5,
+                    color,
+                    life: 22
+                });
+            }
+        }
+
+        /* =====================================================================
+           10. DONO SAVOL-JAVOB (AI + SPEECH SYNTHESIS READ ALOUD)
+           ===================================================================== */
+        let latestSpokenText = "Assalomu alaykum! Men DONO yordamchisiman.";
+        let isSpeakingNow = false;
+
+        function pickSpeechVoice(synth) {
+            try {
+                const voices = synth.getVoices() || [];
+                if (!voices.length) return null;
+                const uzVoice = voices.find(v => /uz/i.test(v.lang));
+                if (uzVoice) return uzVoice;
+                const trOrRu = voices.find(v => /^(tr|ru|en)/i.test(v.lang));
+                return trOrRu || voices[0];
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function stopSpeechSynthesis() {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (_) {}
+            isSpeakingNow = false;
+            syncSpeechButtonUI();
+        }
+
+        function syncSpeechButtonUI() {
+            const btn = document.getElementById('speech-toggle-btn');
+            const icon = document.getElementById('speech-toggle-icon');
+            const label = document.getElementById('speech-toggle-label');
+            if (!btn || !icon || !label) return;
+            if (isSpeakingNow) {
+                btn.classList.add('speaking-pulse');
+                icon.className = 'fa-solid fa-stop';
+                label.textContent = "O'qilyapti...";
+            } else {
+                btn.classList.remove('speaking-pulse');
+                icon.className = 'fa-solid fa-play';
+                label.textContent = "O'qib berish";
+            }
+        }
+
+        function speakTextAloud(rawText, labelTag = 'answer') {
+            if (state.muted) {
+                showToast("Ovoz o'chiq — avval Stereo ovozni yoqing.", 'warning');
+                return;
+            }
+            const clean = String(rawText || '').replace(/\s+/g, ' ').trim();
+            if (!clean) return;
+
+            latestSpokenText = clean;
+            if (!('speechSynthesis' in window)) {
+                showToast("Brauzer ovozli o'qishni qo'llab-quvvatlamaydi, matn ko'rsatildi.", 'info');
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(clean);
+                const voice = pickSpeechVoice(window.speechSynthesis);
+                if (voice) utter.voice = voice;
+                utter.lang = voice?.lang || 'uz-UZ';
+                const rateVal = parseFloat(document.getElementById('speech-rate-select')?.value || '1.0');
+                utter.rate = Number.isFinite(rateVal) ? Math.max(0.6, Math.min(1.6, rateVal)) : 1.0;
+                utter.pitch = 1.0;
+
+                playSynthSound('click', -0.25);
+
+                utter.onstart = () => {
+                    isSpeakingNow = true;
+                    syncSpeechButtonUI();
+                };
+                utter.onend = () => {
+                    isSpeakingNow = false;
+                    syncSpeechButtonUI();
+                    playSynthSound('click', 0.25);
+                };
+                utter.onerror = () => {
+                    isSpeakingNow = false;
+                    syncSpeechButtonUI();
+                };
+
+                window.speechSynthesis.speak(utter);
+            } catch (_) {
+                isSpeakingNow = false;
+                syncSpeechButtonUI();
+            }
+        }
+
+        function toggleReadLatestAnswer() {
+            if (isSpeakingNow) {
+                stopSpeechSynthesis();
+                showToast("Ovozli o'qish to'xtatildi", 'info');
+            } else {
+                speakTextAloud(latestSpokenText, 'manual');
+            }
+        }
+
+        function buildLocalSmartAnswer(question) {
+            const q = question.toLowerCase();
+            if (q.includes('registon')) {
+                return "Samarqanddagi Registon maydoni Amir Temur va Ulug'bek davrlaridan buyon tarixiy markaz hisoblanadi. U uchta ulug'vor madrasa — Ulug'bek, Sherdor va Tillakori madrasalari bilan o'ralgan.";
+            }
+            if (q.includes('quyosh') || q.includes('sayyora')) {
+                return "Quyosh tizimida 8 ta asosiy sayyora mavjud: Merkuriy, Venera, Yer, Mars, Yupiter, Saturn, Uran va Neptun. Eng kattasi Yupiter, quyoshga eng yaqini esa Merkuriydir.";
+            }
+            if (q.includes('nur') || q.includes('yorug\'lik')) {
+                return "Vakuumda yorug'lik tezligi taxminan sekundiga 300 000 kilometrga teng. Quyosh nuri Yerga yetib kelishi uchun o'rtacha 8 daqiqa 20 soniya vaqt ketadi.";
+            }
+            if (q.includes('test') || q.includes('imtihon')) {
+                return "Testlarga samarali tayyorlanish uchun: 1) mavzuni qisqa qismlarga bo'ling, 2) vaqt bilan mashq qiling, 3) xato qilingan savollarni tahlil qilib, qayta yeching.";
+            }
+            return `"${question}" mavzusi bo'yicha qisqa xulosa: avval asosiy tushunchani aniqlang, uning amaliy misolini ko'rib chiqing va mustahkamlash uchun sinov savollari bilan tekshiring.`;
+        }
+
+        async function callGeminiText(promptText, systemPrompt) {
+            const apiKey = '';
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const body = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const backoffs = [700, 1400];
+            let lastError = null;
+
+            for (let i = 0; i <= backoffs.length; i++) {
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    if (!res.ok) {
+                        throw new Error(`API javobi: ${res.status}`);
+                    }
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text || !text.trim()) {
+                        throw new Error("Bo'sh javob qaytdi");
+                    }
+                    return text.trim();
+                } catch (err) {
+                    lastError = err;
+                    if (i < backoffs.length) {
+                        await new Promise(r => setTimeout(r, backoffs[i]));
+                    }
+                }
+            }
+            throw lastError || new Error("Ulanishda xatolik");
+        }
+
+        function appendAssistantBubble(role, content, bubbleId = null) {
+            const feed = document.getElementById('ai-chat-feed');
+            const row = document.createElement('div');
+            if (role === 'user') {
+                row.className = 'flex items-start justify-end gap-3';
+                row.innerHTML = `
+                    <div class="bg-cyan-600/25 border border-cyan-500/35 rounded-2xl rounded-tr-none p-4 max-w-2xl text-sm text-white leading-relaxed">
+                        ${escapeHtml(content)}
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-300 shrink-0">
+                        <i class="fa-solid fa-user text-sm"></i>
+                    </div>
+                `;
+            } else {
+                const encoded = encodeURIComponent(content);
+                row.className = 'flex items-start gap-3 max-w-3xl';
+                row.innerHTML = `
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed space-y-2.5">
+                        <div>${escapeHtml(content)}</div>
+                        <button type="button" data-speech="${encoded}" onclick="speakEncodedButton(this)"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-semibold">
+                            <i class="fa-solid fa-volume-high"></i> Javobni o'qib berish
+                        </button>
+                    </div>
+                `;
+            }
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function speakEncodedButton(btnEl) {
+            try {
+                const decoded = decodeURIComponent(btnEl.getAttribute('data-speech') || '');
+                speakTextAloud(decoded, 'bubble');
+            } catch (_) {}
+        }
+
+        async function submitAssistantForm(ev) {
+            ev.preventDefault();
+            const input = document.getElementById('ai-prompt-input');
+            const sendBtn = document.getElementById('ai-send-btn');
+            const statusEl = document.getElementById('ai-status-line');
+            const autoRead = document.getElementById('auto-read-toggle')?.checked ?? true;
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            input.value = '';
+            stopSpeechSynthesis();
+            playSynthSound('click', 0);
+            appendAssistantBubble('user', prompt);
+
+            sendBtn.disabled = true;
+            statusEl.textContent = "DONO javob tayyorlamoqda...";
+
+            let answerText = '';
+            try {
+                answerText = await callGeminiText(
+                    prompt,
+                    "Sen DONO PLAY platformasining savol-javob yordamchisisan. Savolga aniq, tushunarli va tabiiy o'zbek tilida javob ber. Javob ovoz chiqarib o'qishga qulay bo'lsin."
+                );
+                statusEl.textContent = "Javob tayyor — ovozli o'qish faollashtirildi.";
+            } catch (_) {
+                answerText = buildLocalSmartAnswer(prompt);
+                statusEl.textContent = "Mahalliy bilim bazasidan javob berildi.";
+            } finally {
+                sendBtn.disabled = false;
+            }
+
+            latestSpokenText = answerText;
+            appendAssistantBubble('ai', answerText);
+            if (autoRead) {
+                speakTextAloud(answerText, 'auto');
+            }
+        }
+
+        function askPresetAI(text) {
+            document.getElementById('ai-prompt-input').value = text;
+            document.getElementById('ai-send-btn').click();
+        }
+
+        function clearAssistantChat() {
+            stopSpeechSynthesis();
+            playSynthSound('click', 0);
+            document.getElementById('ai-chat-feed').innerHTML = `
+                <div class="flex items-start gap-3 max-w-3xl">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200">
+                        Suhbat tozalandi. Yangi savol bering!
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           11. TEST JOYLASH (CUSTOM TEST CREATOR — TEKIN & PULLI)
+           ===================================================================== */
+        let builderQuestionCount = 0;
+
+        function togglePriceInput() {
+            const mode = document.querySelector('input[name="test-pricing-mode"]:checked')?.value;
+            const box = document.getElementById('paid-price-box');
+            if (box) box.classList.toggle('hidden', mode !== 'paid');
+        }
+
+        function addQuestionBlock(prefill = null) {
+            builderQuestionCount++;
+            const qId = builderQuestionCount;
+            const container = document.getElementById('builder-questions-container');
+            const div = document.createElement('div');
+            div.className = 'builder-q-card bg-slate-950/90 rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-3';
+            div.dataset.qid = String(qId);
+
+            const qText = prefill?.q || '';
+            const opts = prefill?.options || ['', '', '', ''];
+            const correctIdx = typeof prefill?.correct === 'number' ? prefill.correct : 0;
+
+            div.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-display text-xs sm:text-sm font-bold text-cyan-300">Savol #${qId}</span>
+                    <button type="button" onclick="removeQuestionBlock(this)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold">
+                        <i class="fa-solid fa-trash mr-1"></i> O'chirish
+                    </button>
+                </div>
+                <input type="text" required value="${escapeHtml(qText)}" placeholder="Savol matnini kiriting..."
+                    class="q-text-input w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    ${[0, 1, 2, 3].map(idx => `
+                        <label class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+                            <input type="radio" name="correct-${qId}" value="${idx}" ${idx === correctIdx ? 'checked' : ''} class="q-correct-radio accent-emerald-400" />
+                            <input type="text" required value="${escapeHtml(opts[idx] || '')}" placeholder="${idx + 1}-variant"
+                                class="q-opt-input w-full bg-transparent text-xs sm:text-sm text-white outline-none" />
+                        </label>
+                    `).join('')}
+                </div>
+                <p class="text-[11px] text-slate-400">To'g'ri javob yonidagi dumaloq tugmani belgilang.</p>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeQuestionBlock(btnEl) {
+            const container = document.getElementById('builder-questions-container');
+            const cards = container.querySelectorAll('.builder-q-card');
+            if (cards.length <= 1) {
+                showToast("Kamida 1 ta savol bo'lishi shart!", 'warning');
+                return;
+            }
+            const card = btnEl.closest('.builder-q-card');
+            if (card) card.remove();
+        }
+
+        function resetTestBuilder() {
+            document.getElementById('create-test-form').reset();
+            togglePriceInput();
+            const container = document.getElementById('builder-questions-container');
+            container.innerHTML = '';
+            builderQuestionCount = 0;
+            addQuestionBlock();
+            addQuestionBlock();
+        }
+
+        function publishCustomTest(ev) {
+            ev.preventDefault();
+            const title = document.getElementById('new-test-title').value.trim();
+            const category = document.getElementById('new-test-category').value;
+            const duration = Math.max(20, Math.min(600, parseInt(document.getElementById('new-test-duration').value, 10) || 90));
+            const desc = document.getElementById('new-test-desc').value.trim() || `${category} yo'nalishidagi foydalanuvchi testi.`;
+            const mode = document.querySelector('input[name="test-pricing-mode"]:checked')?.value || 'free';
+            const isPaid = mode === 'paid';
+            const price = isPaid ? Math.max(10, Math.min(500, parseInt(document.getElementById('new-test-price').value, 10) || 40)) : 0;
+
+            if (!title) {
+                showToast("Test nomini kiriting!", 'warning');
+                return;
+            }
+
+            const cards = Array.from(document.querySelectorAll('#builder-questions-container .builder-q-card'));
+            const questions = [];
+
+            for (const card of cards) {
+                const qVal = card.querySelector('.q-text-input')?.value.trim() || '';
+                const optInputs = Array.from(card.querySelectorAll('.q-opt-input'));
+                const opts = optInputs.map(i => i.value.trim());
+                const checkedRadio = card.querySelector('.q-correct-radio:checked');
+                const correctIdx = checkedRadio ? parseInt(checkedRadio.value, 10) : 0;
+
+                if (!qVal || opts.some(o => !o)) {
+                    showToast("Barcha savollar va 4 ta variantni to'liq to'ldiring!", 'warning');
+                    return;
+                }
+
+                questions.push({
+                    q: qVal,
+                    options: opts,
+                    correct: Math.max(0, Math.min(3, correctIdx))
+                });
+            }
+
+            const newTest = {
+                id: `custom-${Date.now()}`,
+                title,
+                category,
+                description: desc,
+                isPaid,
+                price,
+                rewardCoins: isPaid ? Math.max(30, price * 2) : 25,
+                duration,
+                author: state.nickname,
+                questions
+            };
+
+            state.tests.unshift(newTest);
+            if (!isPaid && !state.unlockedTestIds.includes(newTest.id)) {
+                state.unlockedTestIds.push(newTest.id);
+            }
+
+            persistAppState();
+            renderTestCatalog();
+            resetTestBuilder();
+            playSynthSound('win', 0);
+            showToast(`"${title}" (${isPaid ? `PULLI · ${price} tanga` : 'TEKIN'}) joylandi!`, 'success');
+            switchTab('solve-test');
+        }
+
+        /* =====================================================================
+           12. TEST YECHISH (CATALOG, COIN UNLOCK, TIMER & GRADING)
+           ===================================================================== */
+        let activeTestFilter = 'all';
+        const runnerState = {
+            active: false,
+            test: null,
+            qIndex: 0,
+            answers: {},
+            timeLeft: 60,
+            timerId: null
+        };
+
+        function setTestFilter(filterKey) {
+            activeTestFilter = filterKey;
+            document.querySelectorAll('.test-filter-btn').forEach(btn => {
+                const isSel = btn.dataset.filter === filterKey;
+                btn.className = isSel
+                    ? 'test-filter-btn px-4 py-2 rounded-xl bg-cyan-500/25 border border-cyan-400 text-cyan-200 text-xs font-bold'
+                    : 'test-filter-btn px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:border-emerald-400 text-xs font-bold';
+            });
+            renderTestCatalog();
+        }
+
+        function renderTestCatalog() {
+            const grid = document.getElementById('test-catalog-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const filtered = state.tests.filter(t => {
+                if (activeTestFilter === 'free') return !t.isPaid;
+                if (activeTestFilter === 'paid') return Boolean(t.isPaid);
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-6 text-center text-sm text-slate-400">Ushbu filtr bo'yicha testlar topilmadi.</div>`;
+                return;
+            }
+
+            filtered.forEach(t => {
+                const isUnlocked = !t.isPaid || state.unlockedTestIds.includes(t.id);
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4';
+
+                const badgeHtml = t.isPaid
+                    ? `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-300 text-[11px] font-bold"><i class="fa-solid fa-coins mr-1"></i>PULLI · ${t.price} tanga</span>`
+                    : `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[11px] font-bold"><i class="fa-solid fa-circle-check mr-1"></i>TEKIN</span>`;
+
+                const actionBtnHtml = isUnlocked
+                    ? `<button type="button" onclick="startTestById('${escapeHtml(t.id)}')" class="primary-btn w-full py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i> Testni Boshlash
+                       </button>`
+                    : `<button type="button" onclick="unlockAndStartTest('${escapeHtml(t.id)}')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-lock-open"></i> ${t.price} Tanga Evaziga Ochish
+                       </button>`;
+
+                card.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 font-semibold">${escapeHtml(t.category)}</span>
+                            ${badgeHtml}
+                        </div>
+                        <h3 class="font-display text-base sm:text-lg font-bold text-white">${escapeHtml(t.title)}</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(t.description)}</p>
+                    </div>
+                    <div class="space-y-3 pt-3 border-t border-slate-800/90">
+                        <div class="flex items-center justify-between text-xs text-slate-400">
+                            <span><i class="fa-solid fa-list mr-1 text-cyan-400"></i>${t.questions.length} savol</span>
+                            <span><i class="fa-regular fa-clock mr-1 text-rose-400"></i>${t.duration}s</span>
+                            <span><i class="fa-solid fa-gift mr-1 text-amber-400"></i>+${t.rewardCoins || 25} tanga</span>
+                        </div>
+                        ${actionBtnHtml}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function claimDailyBonusCoins() {
+            state.coins += 50;
+            persistAppState();
+            refreshAllScoreDisplays();
+            playSynthSound('win', 0);
+            showToast("+50 DONO Tanga hisobingizga qo'shildi!", 'success');
+        }
+
+        function unlockAndStartTest(testId) {
+            const test = state.tests.find(t => t.id === testId);
+            if (!test) return;
+
+            if (!test.isPaid || state.unlockedTestIds.includes(test.id)) {
+                startTestById(test.id);
+                return;
+            }
+
+            const cost = Number(test.price) || 0;
+            if (state.coins < cost) {
+                playSynthSound('gameover', 0);
+                showToast(`Yetarli tanga yo'q! ${cost} tanga kerak ("+50 Bonus Tanga" tugmasini bosing).`, 'warning');
+                return;
+            }
+
+            state.coins -= cost;
+            state.unlockedTestIds.push(test.id);
+            persistAppState();
+            refreshAllScoreDisplays();
+            renderTestCatalog();
+            playSynthSound('boost', 0);
+            showToast(`"${test.title}" ${cost} tanga evaziga ochildi!`, 'success');
+            startTestById(test.id);
+        }
+
+        function startTestById(testId) {
+            const test = state.tests.find(t => t.id === testId);
+            if (!test || !test.questions || test.questions.length === 0) return;
+
+            if (runnerState.timerId) clearInterval(runnerState.timerId);
+            runnerState.active = true;
+            runnerState.test = test;
+            runnerState.qIndex = 0;
+            runnerState.answers = {};
+            runnerState.timeLeft = Number(test.duration) || 60;
+
+            document.getElementById('test-catalog-grid').classList.add('hidden');
+            document.getElementById('test-filter-bar').classList.add('hidden');
+            document.getElementById('active-test-runner').classList.remove('hidden');
+            document.getElementById('runner-question-box').classList.remove('hidden');
+            document.getElementById('runner-result-box').classList.add('hidden');
+
+            document.getElementById('runner-test-title').textContent = test.title;
+            const badge = document.getElementById('runner-test-badge');
+            if (test.isPaid) {
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold mr-2';
+                badge.textContent = `PULLI · ${test.price} TANGA`;
+            } else {
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold mr-2';
+                badge.textContent = 'TEKIN';
+            }
+
+            playSynthSound('click', 0);
+            renderRunnerQuestion();
+            updateRunnerTimerUI();
+
+            runnerState.timerId = setInterval(() => {
+                if (!runnerState.active) return;
+                runnerState.timeLeft--;
+                updateRunnerTimerUI();
+                if (runnerState.timeLeft <= 0) {
+                    submitActiveTest();
+                }
+            }, 1000);
+        }
+
+        function updateRunnerTimerUI() {
+            const el = document.getElementById('runner-timer');
+            if (el) el.textContent = String(Math.max(0, runnerState.timeLeft));
+        }
+
+        function renderRunnerQuestion() {
+            const test = runnerState.test;
+            if (!test) return;
+            const idx = runnerState.qIndex;
+            const qObj = test.questions[idx];
+            const total = test.questions.length;
+
+            document.getElementById('runner-q-counter').textContent = `${idx + 1} / ${total}`;
+            document.getElementById('runner-progress-bar').style.width = `${((idx + 1) / total) * 100}%`;
+            document.getElementById('runner-question-text').textContent = `${idx + 1}. ${qObj.q}`;
+
+            const list = document.getElementById('runner-options-list');
+            list.innerHTML = '';
+            const chosen = runnerState.answers[idx];
+
+            qObj.options.forEach((optText, oIdx) => {
+                const isSelected = chosen === oIdx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = isSelected
+                    ? 'p-4 rounded-2xl bg-cyan-500/25 border-2 border-cyan-400 text-left text-sm font-bold text-white transition'
+                    : 'p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left text-sm font-medium text-slate-200 transition';
+                const letter = ['A', 'B', 'C', 'D'][oIdx] || String(oIdx + 1);
+                btn.innerHTML = `<span class="font-display font-bold text-cyan-300 mr-2">${letter})</span>${escapeHtml(optText)}`;
+                btn.onclick = () => {
+                    runnerState.answers[idx] = oIdx;
+                    playSynthSound('click', (oIdx - 1.5) * 0.4);
+                    renderRunnerQuestion();
+                };
+                list.appendChild(btn);
+            });
+
+            document.getElementById('runner-prev-btn').disabled = idx === 0;
+            document.getElementById('runner-next-btn').disabled = idx >= total - 1;
+        }
+
+        function navigateTestQuestion(delta) {
+            if (!runnerState.active || !runnerState.test) return;
+            const nextIdx = runnerState.qIndex + delta;
+            if (nextIdx >= 0 && nextIdx < runnerState.test.questions.length) {
+                runnerState.qIndex = nextIdx;
+                playSynthSound('click', delta * 0.35);
+                renderRunnerQuestion();
+            }
+        }
+
+        function submitActiveTest() {
+            if (!runnerState.active || !runnerState.test) return;
+            runnerState.active = false;
+            if (runnerState.timerId) clearInterval(runnerState.timerId);
+
+            const test = runnerState.test;
+            const total = test.questions.length;
+            let correctCount = 0;
+
+            test.questions.forEach((qObj, idx) => {
+                if (runnerState.answers[idx] === qObj.correct) {
+                    correctCount++;
+                }
+            });
+
+            const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+            const earnedPoints = correctCount * 50 + (pct >= 70 ? 40 : 0);
+            const baseReward = Number(test.rewardCoins) || 25;
+            const earnedCoins = correctCount > 0 ? Math.max(10, Math.round((correctCount / total) * baseReward)) : 5;
+
+            state.testPoints += earnedPoints;
+            state.coins += earnedCoins;
+            state.testsSolvedCount += 1;
+            persistAppState();
+            refreshAllScoreDisplays();
+
+            document.getElementById('runner-question-box').classList.add('hidden');
+            document.getElementById('runner-result-box').classList.remove('hidden');
+            document.getElementById('result-heading').textContent = pct >= 60 ? "Ajoyib Natija!" : "Test Yakunlandi!";
+            document.getElementById('result-summary-text').textContent =
+                `Siz ${total} ta savoldan ${correctCount} tasiga to'g'ri javob berdingiz (${pct}%).`;
+            document.getElementById('result-earned-points').textContent = String(earnedPoints);
+            document.getElementById('result-earned-coins').textContent = String(earnedCoins);
+
+            playSynthSound(pct >= 50 ? 'win' : 'click', 0);
+            showToast(`+${earnedPoints} reyting ball va +${earnedCoins} tanga yutdingiz!`, 'success');
+        }
+
+        function cancelActiveTest() {
+            if (runnerState.timerId) clearInterval(runnerState.timerId);
+            runnerState.active = false;
+            closeResultAndShowCatalog();
+        }
+
+        function closeResultAndShowCatalog() {
+            document.getElementById('active-test-runner').classList.add('hidden');
+            document.getElementById('test-catalog-grid').classList.remove('hidden');
+            document.getElementById('test-filter-bar').classList.remove('hidden');
+            renderTestCatalog();
+        }
+
+        /* =====================================================================
+           13. GLOBAL INPUT BINDINGS & INITIALIZATION
+           ===================================================================== */
+        async function callGeminiText(promptText, systemPrompt) {
+            const apiKey = '';
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const body = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const backoffs = [800, 1600];
+            let lastError = null;
+
+            for (let i = 0; i <= backoffs.length; i++) {
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    if (!res.ok) {
+                        throw new Error(`API javobi: ${res.status}`);
+                    }
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text || !text.trim()) {
+                        throw new Error("Bo'sh javob qaytdi");
+                    }
+                    return text.trim();
+                } catch (err) {
+                    lastError = err;
+                    if (i < backoffs.length) {
+                        await new Promise(r => setTimeout(r, backoffs[i]));
+                    }
+                }
+            }
+            throw lastError || new Error("Ulanishda xatolik");
+        }
+
+        function appendAssistantBubble(role, content) {
+            const feed = document.getElementById('ai-chat-feed');
+            const row = document.createElement('div');
+            if (role === 'user') {
+                row.className = 'flex items-start justify-end gap-3';
+                row.innerHTML = `
+                    <div class="bg-cyan-600/25 border border-cyan-500/35 rounded-2xl rounded-tr-none p-4 max-w-2xl text-sm text-white leading-relaxed">
+                        ${escapeHtml(content)}
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-300 shrink-0">
+                        <i class="fa-solid fa-user text-sm"></i>
+                    </div>
+                `;
+            } else {
+                row.className = 'flex items-start gap-3 max-w-3xl';
+                row.innerHTML = `
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">
+                        ${escapeHtml(content)}
+                    </div>
+                `;
+            }
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        async function submitAssistantForm(ev) {
+            ev.preventDefault();
+            const input = document.getElementById('ai-prompt-input');
+            const sendBtn = document.getElementById('ai-send-btn');
+            const statusEl = document.getElementById('ai-status-line');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            input.value = '';
+            playSynthSound('click', 0);
+            appendAssistantBubble('user', prompt);
+
+            sendBtn.disabled = true;
+            statusEl.textContent = "DONO AI javob tayyorlamoqda...";
+
+            try {
+                const reply = await callGeminiText(
+                    prompt,
+                    "Sen DONO PLAY platformasining aqlli yordamchisisansan. Har doim aniq, tushunarli va foydali o'zbek tilida javob ber."
+                );
+                appendAssistantBubble('ai', reply);
+                statusEl.textContent = "DONO AI tayyor — yangi savol berishingiz mumkin.";
+                playSynthSound('win', 0);
+            } catch (err) {
+                const fallbackMsg = "AI xizmatiga ulanishda vaqtinchalik muammo yuz berdi. API kaliti yoki tarmoq ulanishini tekshirib, qayta urinib ko'ring.";
+                appendAssistantBubble('ai', fallbackMsg);
+                statusEl.textContent = `Xatolik: ${err.message || 'API ulanmadi'}`;
+                showToast("AI javob bera olmadi", 'warning');
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        function askPresetAI(text) {
+            document.getElementById('ai-prompt-input').value = text;
+            document.getElementById('ai-send-btn').click();
+        }
+
+        function clearAssistantChat() {
+            playSynthSound('click', 0);
+            document.getElementById('ai-chat-feed').innerHTML = `
+                <div class="flex items-start gap-3 max-w-3xl">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200">
+                        Suhbat tozalandi. Yangi savol bering!
+                    </div>
+                </div>
+            `;
+        }
+
+        function swapTranslatorLangs() {
+            playSynthSound('click', 0);
+            const src = document.getElementById('src-lang');
+            const dst = document.getElementById('dst-lang');
+            const tmp = src.value;
+            src.value = dst.value;
+            dst.value = tmp;
+        }
+
+        function clearTranslatorFields() {
+            playSynthSound('click', 0);
+            document.getElementById('trans-source-text').value = '';
+            document.getElementById('trans-result-box').innerHTML = '<span class="text-slate-500 italic">Tarjima natijasi shu yerda ko\'rinadi...</span>';
+        }
+
+        async function runTranslation() {
+            const sourceText = document.getElementById('trans-source-text').value.trim();
+            const srcLang = document.getElementById('src-lang').value;
+            const dstLang = document.getElementById('dst-lang').value;
+            const outBox = document.getElementById('trans-result-box');
+            const btn = document.getElementById('translate-submit-btn');
+            const statusLine = document.getElementById('translator-status-line');
+
+            if (!sourceText) {
+                showToast("Avval tarjima qilinadigan matnni kiriting.", 'warning');
+                return;
+            }
+
+            playSynthSound('click', 0);
+            btn.disabled = true;
+            btn.textContent = 'Tarjima...';
+            outBox.innerHTML = '<span class="text-cyan-300">Tarjima qilinmoqda...</span>';
+            statusLine.textContent = `${srcLang} -> ${dstLang} tarjima bajarilmoqda...`;
+
+            try {
+                const translated = await callGeminiText(
+                    sourceText,
+                    `Matnni ${srcLang} tilidan ${dstLang} tiliga aniq va tabiiy tarjima qil. Faqat tarjima matnini qaytar.`
+                );
+                outBox.textContent = translated;
+                statusLine.textContent = `${srcLang} -> ${dstLang} tarjima tayyor.`;
+                playSynthSound('win', 0.3);
+            } catch (err) {
+                outBox.innerHTML = '<span class="text-rose-400">Tarjima bajarilmadi. Tarmoq yoki API holatini tekshiring.</span>';
+                statusLine.textContent = `Tarjima xatosi: ${err.message || 'API ulanmadi'}`;
+                showToast("Tarjima amalga oshmadi", 'warning');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Tarjima qilish';
+            }
+        }
+
+        function copyTranslatedResult() {
+            const box = document.getElementById('trans-result-box');
+            const txt = box.innerText.trim();
+            if (!txt || txt.includes("Tarjima natijasi shu yerda")) return;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                playSynthSound('click', 0);
+                showToast("Matn nusxalandi", 'success');
+            } catch (_) {
+                showToast("Nusxalab bo'lmadi", 'warning');
+            }
+        }
+
+        /* =====================================================================
+           11. GLOBAL INPUT BINDINGS & INITIALIZATION
+           ===================================================================== */
+        window.addEventListener('keydown', e => {
+            mecha.keys[e.key] = true;
+            spaceGame.keys[e.key] = true;
+
+            if (state.activeGame === 'mecha' && mecha.running) {
+                if (e.key === 'Shift') { e.preventDefault(); triggerMechaDash(); }
+                if (e.key === 'e' || e.key === 'E' || e.key === 'q' || e.key === 'Q') { e.preventDefault(); triggerMechaEMP(); }
+                if (e.code === 'Space') { e.preventDefault(); fireMechaShot(); }
+            } else if (state.activeGame === 'racing' && racing.running) {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steerRacing(-1);
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steerRacing(1);
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.code === 'Space') {
+                    e.preventDefault();
+                    setRacingBoost(true);
+                }
+            } else if (state.activeGame === 'space' && spaceGame.running && e.code === 'Space') {
+                e.preventDefault();
+                fireSpaceShot();
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            mecha.keys[e.key] = false;
+            spaceGame.keys[e.key] = false;
+            if (state.activeGame === 'racing' && (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.code === 'Space')) {
+                setRacingBoost(false);
+            }
+        });
+
+        const mechaCanvasEl = document.getElementById('mecha-canvas');
+        if (mechaCanvasEl) {
+            mechaCanvasEl.addEventListener('mousemove', e => {
+                const rect = mechaCanvasEl.getBoundingClientRect();
+                mecha.aim.x = e.clientX - rect.left;
+                mecha.aim.y = e.clientY - rect.top;
+                mecha.aim.hasMouse = true;
+            });
+            mechaCanvasEl.addEventListener('mousedown', e => {
+                if (!mecha.running) return;
+                const rect = mechaCanvasEl.getBoundingClientRect();
+                mecha.aim.x = e.clientX - rect.left;
+                mecha.aim.y = e.clientY - rect.top;
+                mecha.aim.hasMouse = true;
+                if (e.button === 2) {
+                    triggerMechaDash();
+                } else {
+                    mecha.mouseDown = true;
+                    fireMechaShot();
+                }
+            });
+            mechaCanvasEl.addEventListener('contextmenu', e => {
+                if (state.activeGame === 'mecha') e.preventDefault();
+            });
+            mechaCanvasEl.addEventListener('touchmove', e => {
+                if (!mecha.running || !e.touches[0]) return;
+                e.preventDefault();
+                const rect = mechaCanvasEl.getBoundingClientRect();
+                const tx = e.touches[0].clientX - rect.left;
+                const ty = e.touches[0].clientY - rect.top;
+                mecha.aim.x = tx;
+                mecha.aim.y = ty;
+                mecha.aim.hasMouse = true;
+                mecha.player.x += (tx - mecha.player.x) * 0.16;
+                mecha.player.y += (ty - mecha.player.y) * 0.16;
+                fireMechaShot();
+            }, { passive: false });
+        }
+
+        window.addEventListener('mouseup', () => {
+            mecha.mouseDown = false;
+        });
+
+        const mechaFireBtn = document.getElementById('mecha-fire-btn');
+        if (mechaFireBtn) {
+            mechaFireBtn.addEventListener('mousedown', () => { mecha.mouseDown = true; fireMechaShot(); });
+            mechaFireBtn.addEventListener('touchstart', e => { e.preventDefault(); mecha.mouseDown = true; fireMechaShot(); }, { passive: false });
+            mechaFireBtn.addEventListener('touchend', () => { mecha.mouseDown = false; });
+        }
+
+        const racingBoostBtn = document.getElementById('racing-boost-btn');
+        if (racingBoostBtn) {
+            racingBoostBtn.addEventListener('mousedown', () => setRacingBoost(true));
+            racingBoostBtn.addEventListener('mouseup', () => setRacingBoost(false));
+            racingBoostBtn.addEventListener('mouseleave', () => setRacingBoost(false));
+            racingBoostBtn.addEventListener('touchstart', e => { e.preventDefault(); setRacingBoost(true); }, { passive: false });
+            racingBoostBtn.addEventListener('touchend', () => setRacingBoost(false));
+        }
+
+        window.addEventListener('resize', () => {
+            if (state.activeGame === 'mecha') resizeCanvasWithDPR('mecha-canvas', drawMecha);
+            if (state.activeGame === 'racing') resizeCanvasWithDPR('racing-canvas', drawRacing);
+            if (state.activeGame === 'space') resizeCanvasWithDPR('space-canvas', drawSpace);
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAppState();
+            resetTestBuilder();
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+        });
+    </script>
+</body>
+</html>
